@@ -1,0 +1,11 @@
+# Netlify: the static site from dist/, the leads API from netlify/functions/ (server/ holds the
+# code), Netlify Database for the leads (created on the first deploy; migrations in
+# netlify/database/migrations/ are applied on every deploy). Redirects: public/_redirects.
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+# "Deploy to Netlify" asks for these when the site is created (the text is the prompt).
+# Set or change them later in Site configuration → Environment variables.
+[template.environment]
+  RESEND_API_KEY = "Resend API key (resend.com), for the double opt-in emails. Add EMAIL_FROM (a sender on your verified domain) later."

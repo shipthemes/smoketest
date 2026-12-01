@@ -1,0 +1,17 @@
+---
+/**
+ * For leads.provider "netlify-forms": the form Netlify has to find in the deployed HTML before it
+ * stores the signup form's posts — its name and every field a signup can carry. Netlify keeps
+ * only the fields declared here. Hidden and never submitted itself; other providers render nothing.
+ */
+import { site } from "../../site.config";
+
+const { provider } = site.leads;
+const questions = [site.cta.primary, site.cta.secondary].flatMap((cta) => (cta?.type === "access" ? cta.questions.map((q) => q.id) : []));
+const fields = [...new Set(["email", "name", "message", "cta", "page", "referrer", "consent", "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "ref", ...questions])];
+---
+{provider.id === "netlify-forms" && (
+  <form name={provider.formName} data-netlify="true" hidden>
+    {fields.map((name) => <input type="hidden" name={name} />)}
+  </form>
+)}

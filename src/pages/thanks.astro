@@ -1,6 +1,6 @@
 ---
 /**
- * Where a signup lands (leads.successPath), and where the Worker's email links return. The page
+ * Where a signup lands (leads.successPath), and where the leads API's email links return. The page
  * is static; the browser picks the message from ?state= and ?cta=:
  *   check-email   — double opt-in: the confirmation email is on its way;
  *   confirmed     — confirmed: place in the queue and the referral link (?code=);
@@ -10,9 +10,10 @@
 import Base from "../layouts/Base.astro";
 import Button from "../components/ui/Button.astro";
 import { site } from "../site.config";
+import { ownApi } from "../config/schema";
 
-// The queue and referrals live in the Worker: only the cloudflare provider has them.
-const referrals = site.leads.provider.id === "cloudflare" ? site.leads.referrals : { ...site.leads.referrals, enabled: false };
+// The queue and referrals live in the template's own leads API (server/): other providers have none.
+const referrals = ownApi(site.leads.provider) ? site.leads.referrals : { ...site.leads.referrals, enabled: false };
 ---
 <Base title={`Thanks — ${site.product.name}`} noindex>
   <main class="grid min-h-dvh place-items-center px-4 py-16">

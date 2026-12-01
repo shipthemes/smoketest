@@ -3,7 +3,7 @@
  * Pricing from site.config.ts (pricing.plans), on the homepage and /pricing. Started from the
  * library's Pricing34; its class names and styles are kept so the craft layer still applies.
  *
- * fake-door: "Choose plan" records the click (POST /api/intent with the cloudflare provider, and
+ * fake-door: "Choose plan" records the click (POST /api/intent with the template's own leads API, and
  *   the plan_intent event), then opens a dialog that says the plan is not on sale yet — no payment
  *   is taken — and offers the waitlist. The dialog says the click was counted only once
  *   /api/intent has stored it; other providers record nothing, so it never says so there.
@@ -13,6 +13,7 @@ import Button from "../ui/Button.astro";
 import Dialog from "../ui/Dialog.astro";
 import LeadForm from "../cta/LeadForm.astro";
 import { site } from "../../site.config";
+import { ownApi } from "../../config/schema";
 
 interface Props {
   tagline?: string;
@@ -28,7 +29,7 @@ const { tagline, heading, description, id = "pricing", headingLevel = "h2" } = A
 const Heading = headingLevel;
 const { mode, plans, disclosure } = site.pricing;
 const fakeDoor = mode === "fake-door";
-const intentEndpoint = site.leads.provider.id === "cloudflare" ? "/api/intent" : null;
+const intentEndpoint = ownApi(site.leads.provider) ? "/api/intent" : null;
 const waitlistLabel = site.cta.primary.type === "waitlist" ? site.cta.primary.label : "Notify me";
 ---
 <section class="pricing-34" id={id} data-pricing={JSON.stringify({ intentEndpoint })}>

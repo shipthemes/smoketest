@@ -22,8 +22,10 @@ time; offer your recommended answer first. Keep notes in `PROJECT.md` (copy `PRO
 8. **Success**: how many confirmed signups, and what share of `/pricing/` visitors choosing a plan,
    would make it worth building? Write it as one sentence (the hypothesis).
 9. **Channels**: where the first visitors come from (they become `utm_source` values in the report).
-10. **Leads**: their own database (Cloudflare Worker + D1, default) or a service they already use
-    (Loops, Mailchimp, Kit, MailerLite, Brevo, Buttondown, Formspree, Web3Forms, Supabase, Sheets).
+10. **Hosting and leads**: where the site will live (Cloudflare, Vercel, Netlify, or another static
+    host), and whether signups go to the template's own database on that host (`auto`, default:
+    D1, Neon or Netlify Database) or a service they already use (Loops, Mailchimp, Kit, MailerLite,
+    Brevo, Buttondown, Formspree, Web3Forms, Supabase, Sheets; on Netlify also Netlify Forms).
 11. **Legal details**: company name, address, country, contact email, governing law; Germany/Austria → imprint.
 12. **Domain** for `product.url`.
 13. **Look and layout**: a colour preset or their brand colour, light/dark/system with or without the
@@ -33,7 +35,8 @@ time; offer your recommended answer first. Keep notes in `PROJECT.md` (copy `PRO
 ## 2. Configure
 
 - `src/site.config.ts`: product, `brand`, `layout`, `cta.primary`/`cta.secondary`, `leads`, `pricing`,
-  `hypothesis`, `legal` (never `legal.reviewed`). Use the owner's words.
+  `hypothesis`, `legal` (with `legal.hosting` set to their host when they know it; never
+  `legal.reviewed`). Use the owner's words.
 - `src/pages/index.astro`: rewrite the section constants of the chosen layout with the interview
   answers (hero heading ≤ 10 words, description ≤ 35 words; how it works in 3 steps; for `story`,
   the problem in the owner's words; FAQ from the owner's real doubts).

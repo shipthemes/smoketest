@@ -1,5 +1,18 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm run db:migrate:postgres && npm run build",
   "trailingSlash": true,
-  "redirects": []
+  "redirects": [],
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "/api?route=$1"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/daily/",
+      "schedule": "17 3 * * *"
+    }
+  ]
 }

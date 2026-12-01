@@ -1,10 +1,10 @@
 /**
  * Smoketest — the one file to edit: product, calls to action, where leads go, pricing, the
- * hypothesis, analytics, SEO and legal details. The site and the Worker both read it.
+ * hypothesis, analytics, SEO and legal details. The site and the leads API both read it.
  * Checked at build time against src/config/schema.ts; an invalid value fails with E_CONFIG.
  * Values in {{DOUBLE_BRACES}} are placeholders to replace before launch (`npm run validate` lists them).
  */
-import { loadConfig } from "./config/schema";
+import { loadConfig } from "./config/schema.js";
 
 export const site = loadConfig({
   // The sample content is a made-up product, Paylark: replace it with yours (or run /validate-setup).
@@ -30,11 +30,14 @@ export const site = loadConfig({
   },
 
   leads: {
-    // "cloudflare" is the template's own Worker + D1 (worker/). For a quick start without it:
+    // "auto" is the template's own leads API (server/) on the host that builds the site: Cloudflare
+    // (Worker + D1), Vercel (Function + Neon) or Netlify (Function + Netlify Database); name one with
+    // { id: "cloudflare" | "vercel" | "netlify" }. Without your own database:
     // { id: "web3forms", accessKey } · { id: "formspree", formId } · { id: "loops", formId } ·
     // { id: "supabase", url, anonKey } · { id: "google-sheets", scriptUrl } · { id: "webhook", url } ·
+    // { id: "netlify-forms" } (on Netlify) ·
     // { id: "embed", service: "mailchimp" | "kit" | "mailerlite" | "brevo" | "buttondown", action }.
-    provider: { id: "cloudflare" },
+    provider: { id: "auto" },
     consent: "notice",
     consentText: "No spam: joining means one email at launch. Unsubscribe anytime.",
     successPath: "/thanks/",
@@ -101,7 +104,7 @@ export const site = loadConfig({
     country: "{{COUNTRY}}",
     governingLaw: "{{GOVERNING_LAW}}",
     effectiveDate: "2026-10-30",
-    hosting: "cloudflare", // or "netlify", "vercel", "other": named in the privacy policy
+    hosting: "auto", // the host that builds the site, or "cloudflare", "netlify", "vercel", "other": named in the privacy policy
     imprint: false,
     refundDays: 14,
     reviewed: false,

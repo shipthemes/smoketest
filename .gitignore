@@ -8,3 +8,8 @@ dist/
 
 # Claude Code: personal settings stay local (.claude/skills/ is part of the template)
 .claude/settings.local.json
+
+# Vercel and Netlify CLI state (vercel link, vercel build, netlify dev)
+.vercel/
+.netlify/
+.env*.local

@@ -1,7 +1,11 @@
-# Local secrets for `npm run dev:api` — copy to .dev.vars (git-ignored) and fill in what you need.
-# Without RESEND_API_KEY, emails are printed in the terminal instead of sent.
+# Secrets of the Cloudflare Worker. Locally (`npm run dev:api`): copy to .dev.vars (git-ignored) and
+# fill in what you need. In production: `npx wrangler secret put <NAME>` (Deploy to Cloudflare asks
+# for the two below). Without RESEND_API_KEY, emails are printed in the terminal instead of sent.
 RESEND_API_KEY=
-# Turnstile's test secret that always passes is 1x0000000000000000000000000000000AA (site key 1x00000000000000000000AA).
-TURNSTILE_SECRET_KEY=
-IP_HASH_SALT=local-development-salt
-LEADS_WEBHOOK_URL=
+# Any long random string: it keys the hashes of visitors' IPs (raw IPs are never stored).
+IP_HASH_SALT=
+# Optional. Turnstile bot check; its test secret that always passes is
+# 1x0000000000000000000000000000000AA (site key 1x00000000000000000000AA).
+# TURNSTILE_SECRET_KEY=
+# Optional. Every new and confirmed lead is POSTed here (Zapier, Make, n8n).
+# LEADS_WEBHOOK_URL=

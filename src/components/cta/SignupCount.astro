@@ -1,10 +1,11 @@
 ---
 /**
- * The honest counter: the real number of confirmed signups from the Worker (/api/count), shown
+ * The honest counter: the real number of confirmed signups from the leads API (/api/count), shown
  * only once it passes leads.counter.threshold. Below that, or with another provider, it renders
  * nothing — the template never shows an invented number.
  */
 import { site } from "../../site.config";
+import { ownApi } from "../../config/schema";
 
 interface Props {
   tone?: "light" | "dark";
@@ -12,7 +13,7 @@ interface Props {
 
 const { tone = "light" } = Astro.props;
 const { provider, counter } = site.leads;
-const on = provider.id === "cloudflare" && counter.enabled;
+const on = ownApi(provider) && counter.enabled;
 ---
 {on && (
   <p data-signup-count hidden class:list={["inline-flex items-center gap-2 text-md", tone === "dark" ? "text-white/90" : "text-ink-secondary"]}>

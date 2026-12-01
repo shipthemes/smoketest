@@ -1,7 +1,8 @@
 /**
  * Sends a lead from the browser to the configured provider. Only providers whose response the
  * browser may read report errors; google-sheets and an opaque webhook are fire and forget.
- * The embed provider never comes here: its form posts natively to the service.
+ * The embed provider never comes here: its form posts natively to the service. The template's own
+ * leads API is the same /api/leads on Cloudflare, Vercel and Netlify.
  * A provider that is not connected yet — "none", or a {{PLACEHOLDER}} left in its settings — gets
  * nothing: the visitor's data stays in the browser and the form says it isn't connected.
  */
@@ -59,7 +60,9 @@ export async function sendLead(provider: Exclude<Provider, { id: "embed" }>, lea
   if (!leadsConnected(provider)) return { ok: false, message: NOT_CONNECTED };
   try {
     switch (provider.id) {
-      case "cloudflare": {
+      case "cloudflare":
+      case "vercel":
+      case "netlify": {
         const response = await fetch(provider.endpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -76,6 +79,17 @@ export async function sendLead(provider: Exclude<Provider, { id: "embed" }>, lea
       }
       case "none":
         return { ok: false, message: NOT_CONNECTED };
+      case "netlify-forms": {
+        // Netlify stores a post to any page that names a form it found in the deployed HTML
+        // (NetlifyForm.astro), keeping the fields that form declares. 404: form detection is off.
+        const response = await fetch("/", {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: new URLSearchParams({ "form-name": provider.formName, ...flat(lead), consent: lead.consent ?? "" }),
+        });
+        if (!response.ok) console.error(`[smoketest] Netlify Forms answered ${response.status}: turn on form detection in the Netlify project (Forms) and redeploy.`);
+        return response.ok ? { ok: true } : { ok: false, message: GENERIC_ERROR };
+      }
       case "web3forms": {
         const response = await fetch("https://api.web3forms.com/submit", {
           method: "POST",
