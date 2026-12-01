@@ -24,7 +24,7 @@ time; offer your recommended answer first. Keep notes in `PROJECT.md` (copy `PRO
 9. **Channels**: where the first visitors come from (they become `utm_source` values in the report).
 10. **Hosting and leads**: where the site will live (Cloudflare, Vercel, Netlify, or another static
     host), and whether signups go to the template's own database on that host (`auto`, default:
-    D1, Neon or Netlify Database) or a service they already use (Loops, Mailchimp, Kit, MailerLite,
+    D1, Neon, or on Netlify Netlify Database or Neon) or a service they already use (Loops, Mailchimp, Kit, MailerLite,
     Brevo, Buttondown, Formspree, Web3Forms, Supabase, Sheets; on Netlify also Netlify Forms).
 11. **Legal details**: company name, address, country, contact email, governing law; Germany/Austria → imprint.
 12. **Domain** for `product.url`.

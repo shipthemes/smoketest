@@ -176,7 +176,7 @@ if (providerHost) {
     if (site.leads.doubleOptIn) issues.push("Double opt-in needs RESEND_API_KEY and EMAIL_FROM (a sender on your verified domain) in the project's environment variables");
     issues.push("Set CRON_SECRET (any long random string) in the project's environment variables, so the daily job can run");
   } else if (provider.id === "netlify") {
-    issues.push("Netlify creates the Netlify Database on the first deploy (@netlify/database is a dependency) and applies netlify/database/migrations/ on every deploy");
+    issues.push("Connect a database: Netlify Database (credit-based plans: `npm install @netlify/database`, then deploy) or a Neon database in DATABASE_URL, whose tables the build creates");
     if (site.leads.doubleOptIn) issues.push("Double opt-in needs RESEND_API_KEY and EMAIL_FROM (a sender on your verified domain) in Site configuration → Environment variables");
   } else {
     issues.push("Turn on form detection in the Netlify project (Forms → Enable form detection) and redeploy, or Netlify refuses the form's posts");

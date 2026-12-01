@@ -1,6 +1,6 @@
-// npm run db:migrate:postgres — creates the leads tables in a Postgres database: Neon on Vercel
-// (the Vercel build runs this, see vercel.json) or any database in --url / DATABASE_URL.
-// Netlify Database needs no call: Netlify applies netlify/database/migrations/ on every deploy.
+// npm run db:migrate:postgres — creates the leads tables in the Neon database in DATABASE_URL
+// (or --url). The Vercel and Netlify builds run it (vercel.json, netlify.toml). Netlify Database
+// needs no call: when it is turned on, Netlify applies netlify/database/migrations/ itself.
 // Each migration runs once (recorded in smoketest_migrations); 0001 is safe to re-run anyway.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -11,9 +11,10 @@ const args = process.argv.slice(2);
 const url = args.includes("--url") ? args[args.indexOf("--url") + 1] : process.env.DATABASE_URL;
 if (!url) {
   const message = "DATABASE_URL is not set, so no database tables were created.";
-  if (process.env.VERCEL) {
-    // A deploy without a database still serves the site; the leads API answers 503 until one is connected.
-    console.warn(`[smoketest] ${message} Connect a Neon database (Storage → Neon) and redeploy to turn on the leads API.`);
+  if (process.env.VERCEL || process.env.NETLIFY) {
+    // A deploy without a database still serves the site; the leads API answers 503 until one is
+    // connected. With Netlify Database, NETLIFY_DB_URL is set instead and Netlify creates the tables.
+    if (!process.env.NETLIFY_DB_URL) console.warn(`[smoketest] ${message} Connect a database (README → "Going live") and redeploy to turn on the leads API.`);
     process.exit(0);
   }
   console.error(`${message} Pass --url, or put DATABASE_URL in .env.local (\`vercel env pull .env.local\`).`);

@@ -12,9 +12,10 @@ All notable changes to Smoketest are documented here. The format follows
   - Vercel: one Vercel Function (`api/index.ts`) on Neon Postgres from the Vercel Marketplace. The
     build creates the tables (`npm run db:migrate:postgres`); the daily job is a Vercel Cron Job
     authorised with `CRON_SECRET`.
-  - Netlify: Netlify Functions (`netlify/functions/`) on Netlify Database, which Netlify creates on
-    the first deploy and migrates from `netlify/database/migrations/`; the daily job is a Scheduled
-    Function.
+  - Netlify: Netlify Functions (`netlify/functions/`) on Netlify Database (turned on with
+    `npm install @netlify/database`; Netlify creates it and applies `netlify/database/migrations/`)
+    or on a Neon database in `DATABASE_URL`, whose tables the build creates; the daily job is a
+    Scheduled Function.
 - `leads.provider` defaults to `{ id: "auto" }`: the leads API on the host that builds the site.
   `cloudflare`, `vercel` and `netlify` name the host; existing `{ id: "cloudflare" }` configs work as
   before. `legal.hosting` defaults to `"auto"` as well, so the privacy policy names the host and its
@@ -28,8 +29,8 @@ All notable changes to Smoketest are documented here. The format follows
 - `npm run deploy` also applies the D1 migrations. On Cloudflare's build machine (Workers Builds,
   `WORKERS_CI`) `npm run validate` reports errors without stopping the deploy, as on Vercel and
   Netlify; on your machine it still stops it.
-- `npm run report -- --remote` reads Neon (`DATABASE_URL`) or Netlify Database (`NETLIFY_DB_URL`) as
-  well as D1, and `--url` reads any Postgres database with the leads tables.
+- `npm run report -- --remote` reads Postgres (`DATABASE_URL`, or Netlify Database's `NETLIFY_DB_URL`)
+  as well as D1, and `--url` reads any Neon database with the leads tables.
 - `npm run validate` V20 checks what the chosen host needs, and fails when a build on one host is set
   up for another.
 - Without `EMAIL_FROM`, emails go from Resend's test sender. `.dev.vars.example` no longer fills in

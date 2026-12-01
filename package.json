@@ -19,7 +19,6 @@
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",
-    "@netlify/database": "^2.0.4",
     "@vercel/functions": "^3.12.0",
     "astro": "7.3.5",
     "lucide-static": "^1.73.0"

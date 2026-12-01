@@ -3,9 +3,9 @@
 //   npm run report -- --remote                      the deployed database of the host in leads.provider:
 //                                                     cloudflare  D1, through wrangler
 //                                                     vercel      Neon, DATABASE_URL (`vercel env pull .env.local`)
-//                                                     netlify     Netlify Database, NETLIFY_DB_URL (its connection
-//                                                                 string from the Netlify dashboard, in .env)
-//   npm run report -- --url postgres://…            any Postgres database with the leads tables
+//                                                     netlify     NETLIFY_DB_URL (Netlify Database's connection
+//                                                                 string from the dashboard, in .env), else DATABASE_URL
+//   npm run report -- --url postgres://…            any Neon database with the leads tables
 //   npm run report -- --remote --pricing-visitors 840
 // --pricing-visitors is the number of unique /pricing/ visitors from your analytics; with it the
 // report computes the intent rate (plan clicks / visitors) and compares it with the target.
@@ -13,7 +13,7 @@
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { loadSiteConfig, root } from "./lib/config.mjs";
-import { connect, loadEnvFiles, urlVariable } from "./lib/postgres.mjs";
+import { connect, deployedUrl, loadEnvFiles } from "./lib/postgres.mjs";
 
 const args = process.argv.slice(2);
 const remote = args.includes("--remote");
@@ -34,15 +34,15 @@ if (!["cloudflare", "vercel", "netlify"].includes(id)) {
 
 // Where to read: a Postgres connection string, or D1 through wrangler (local or remote).
 loadEnvFiles();
-const url = option("--url") ?? (remote && id !== "cloudflare" ? process.env[urlVariable(id)] : undefined);
+const url = option("--url") ?? (remote && id !== "cloudflare" ? deployedUrl(id) : undefined);
 if (remote && id !== "cloudflare" && !url) {
-  console.error(`${urlVariable(id)} is not set. ${id === "vercel"
-    ? "Run `vercel env pull .env.local` (it writes the Neon DATABASE_URL), then try again."
-    : "Copy the database's connection string from the Netlify dashboard into .env as NETLIFY_DB_URL=…, then try again."}`);
+  console.error(id === "vercel"
+    ? "DATABASE_URL is not set. Run `vercel env pull .env.local` (it writes the Neon DATABASE_URL), then try again."
+    : "Neither NETLIFY_DB_URL nor DATABASE_URL is set. Put the database's connection string in .env (Netlify Database: from the Netlify dashboard), then try again.");
   process.exit(1);
 }
 const pool = url ? connect(url) : null;
-const source = url ? (option("--url") ? "the database in --url" : `the ${id === "vercel" ? "Neon" : "Netlify"} database`) : `${remote ? "remote" : "local"} D1 database`;
+const source = url ? (option("--url") ? "the database in --url" : "the deployed Postgres database") : `${remote ? "remote" : "local"} D1 database`;
 
 /** Runs one query with ?1 parameters; wrangler takes no parameters, so they are written in as literals (our own values only). */
 async function query(sql, ...params) {

@@ -1,12 +1,13 @@
-// Postgres for the Node scripts (db-migrate, report): Neon on Vercel or Netlify Database.
-// Connection strings come from the environment or from .env / .env.local in the project root
-// (`vercel env pull .env.local` writes DATABASE_URL there; never commit these files).
-import { getDatabase } from "@netlify/database";
+// Postgres for the Node scripts (db-migrate, report): Neon on Vercel, Netlify Database (Neon
+// underneath) or any Neon database. Connection strings come from the environment or from .env /
+// .env.local in the project root (`vercel env pull .env.local` writes DATABASE_URL there; never
+// commit these files).
+import { Pool } from "@neondatabase/serverless";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { root } from "./config.mjs";
 
-/** Loads .env and .env.local into process.env without overriding what is already set. */
+/** Loads .env.local and .env into process.env without overriding what is already set. */
 export function loadEnvFiles() {
   for (const name of [".env.local", ".env"]) {
     const path = join(root, name);
@@ -14,12 +15,14 @@ export function loadEnvFiles() {
   }
 }
 
-/** The connection string for a host: DATABASE_URL on Vercel (Neon), NETLIFY_DB_URL on Netlify. */
-export const urlVariable = (host) => (host === "netlify" ? "NETLIFY_DB_URL" : "DATABASE_URL");
+/** The connection string the deployed API uses on a host. */
+export function deployedUrl(host) {
+  return host === "netlify" ? process.env.NETLIFY_DB_URL || process.env.DATABASE_URL : process.env.DATABASE_URL;
+}
 
-/** A pool for a connection string (Neon's serverless driver for Neon, node-postgres for any other). */
+/** A pool for a Neon connection string (Neon's serverless driver, over WebSockets). */
 export function connect(connectionString) {
-  return getDatabase({ connectionString }).pool;
+  return new Pool({ connectionString });
 }
 
 /** The Postgres migrations, in order: netlify/database/migrations/<number>_<name>.sql. */

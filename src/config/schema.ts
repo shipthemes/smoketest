@@ -48,7 +48,7 @@ export const EMBED_SERVICES = ["mailchimp", "kit", "mailerlite", "brevo", "butto
  *   a provider still has a {{PLACEHOLDER}} in its settings);
  * auto, cloudflare, vercel, netlify — the template's own leads API (server/) on the host's own
  *   database: Cloudflare Worker + D1, a Vercel Function + Neon Postgres, or a Netlify Function +
- *   Netlify Database. "auto" (the default) is the host that builds the site (see buildHost);
+ *   Netlify Database or Neon. "auto" (the default) is the host that builds the site (see buildHost);
  * netlify-forms — Netlify Forms on a site hosted by Netlify: stored there, no database;
  * web3forms, formspree — form inboxes, emailed to you (fetch, response read);
  * loops — a Loops form endpoint, straight into your audience (fetch, response read);
@@ -90,7 +90,7 @@ export const providerSchema = z.discriminatedUnion("id", [
   z.object({ id: z.literal("cloudflare"), ...ownApiSettings }),
   /** Vercel Function (api/) + Neon Postgres from the Vercel Marketplace. */
   z.object({ id: z.literal("vercel"), ...ownApiSettings }),
-  /** Netlify Function (netlify/functions/) + Netlify Database. */
+  /** Netlify Function (netlify/functions/) + Netlify Database or Neon (DATABASE_URL). */
   z.object({ id: z.literal("netlify"), ...ownApiSettings }),
   /** Netlify Forms: submissions are stored in the Netlify project (Forms → the form's name). */
   z.object({ id: z.literal("netlify-forms"), formName: z.string().regex(/^[a-z][a-z0-9-]*$/u, "lowercase letters, digits and -").default("leads") }),

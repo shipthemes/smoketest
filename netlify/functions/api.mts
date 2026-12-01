@@ -1,4 +1,4 @@
-/** Netlify entry: a Netlify Function answers /api/* with the leads API (server/) on Netlify Database. */
+/** Netlify entry: a Netlify Function answers /api/* with the leads API (server/) on Postgres (netlify/platform.mts). */
 import type { Config, Context } from "@netlify/functions";
 import { handle } from "../../server/index.js";
 import { database, serverEnv } from "../platform.mts";

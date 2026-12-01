@@ -31,7 +31,7 @@ export const site = loadConfig({
 
   leads: {
     // "auto" is the template's own leads API (server/) on the host that builds the site: Cloudflare
-    // (Worker + D1), Vercel (Function + Neon) or Netlify (Function + Netlify Database); name one with
+    // (Worker + D1), Vercel (Function + Neon) or Netlify (Function + Netlify Database or Neon); name one with
     // { id: "cloudflare" | "vercel" | "netlify" }. Without your own database:
     // { id: "web3forms", accessKey } · { id: "formspree", formId } · { id: "loops", formId } ·
     // { id: "supabase", url, anonKey } · { id: "google-sheets", scriptUrl } · { id: "webhook", url } ·

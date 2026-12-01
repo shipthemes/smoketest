@@ -18,7 +18,7 @@ cookieless analytics and a legal pack. You are helping the owner set it up and c
 | Changelog | `src/content/changelog/*.md` (also `/rss.xml`) |
 | The leads API, the same on every host | `server/` (SQL that D1 and Postgres both run) |
 | Its entry per host | Cloudflare `worker/index.ts` + `wrangler.jsonc` · Vercel `api/index.ts` + `vercel.json` · Netlify `netlify/functions/` + `netlify.toml` |
-| Database tables | D1: `worker/migrations/` · Postgres (Vercel's Neon, Netlify Database): `netlify/database/migrations/` — change both together |
+| Database tables | D1: `worker/migrations/` · Postgres (Neon, Netlify Database): `netlify/database/migrations/` — change both together |
 | Product mockups | `design/mockups/*.svg`, drawn in the preset's colours (light and `-dark`) by `src/pages/images/[mockup].svg.ts` |
 | Icons and the web manifest | `public/favicon.svg` → `npm run icons` renders the PNGs and `favicon.ico`; `/manifest.webmanifest` comes from `src/pages/manifest.webmanifest.ts` |
 | Redirects | `redirects` in `astro.config.mjs`, copied into `public/_redirects` and `vercel.json` (the build warns when they differ) |

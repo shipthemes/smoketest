@@ -3,7 +3,7 @@
  * `Platform` (database, settings, visitor IP) and calls `handle` / `daily`:
  *   Cloudflare  worker/index.ts                 Worker + D1
  *   Vercel      api/index.js                    Vercel Function + Neon Postgres
- *   Netlify     netlify/functions/api.mts       Netlify Function + Netlify Database (Postgres)
+ *   Netlify     netlify/functions/api.mts       Netlify Function + Netlify Database or Neon (Postgres)
  *
  *   POST /api/leads                    signup (waitlist, access, contact)
  *   GET  /api/confirm?token=           double opt-in link

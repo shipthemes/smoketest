@@ -6,16 +6,17 @@ a lead layer with double opt-in, a real queue and referrals, fake-door pricing t
 discloses itself, cookieless analytics, and a legal pack of starting-point drafts. Set it up with
 your coding agent: the `validate-setup` skill interviews you and fills everything in.
 
-It runs on **Cloudflare, Vercel or Netlify**, each with the template's own leads API on that host's
-database: a Worker with D1, a Vercel Function with Neon Postgres, or a Netlify Function with Netlify
-Database. The site picks the host that builds it.
+It runs on **Cloudflare, Vercel or Netlify**, each with the template's own leads API: a Worker with
+D1, a Vercel Function with Neon Postgres, or a Netlify Function with Netlify Database or Neon. The
+site picks the host that builds it.
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fshipthemes%2Fsmoketest&project-name=smoketest&repository-name=smoketest&env=RESEND_API_KEY,CRON_SECRET&envDescription=RESEND_API_KEY%20sends%20the%20double%20opt-in%20emails%20(resend.com).%20CRON_SECRET%3A%20any%20long%20random%20string%2C%20for%20the%20daily%20job.&envLink=https%3A%2F%2Fgithub.com%2Fshipthemes%2Fsmoketest%23going-live-on-vercel&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%2C%22protocol%22%3A%22storage%22%7D%5D)
 [![Deploy to Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/shipthemes/smoketest)
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/shipthemes/smoketest)
 
-Each button copies this repository into your GitHub account, creates the database and deploys.
-Then follow the host's section under [Going live](#going-live) (your domain, email sender, legal details).
+Each button copies this repository into your GitHub account and deploys it; on Vercel and
+Cloudflare it also creates the database, on Netlify you connect one after (below). Then follow the
+host's section under [Going live](#going-live) (database, domain, email sender).
 
 **Live demo: [smoketest-demo.shipthemes.com](https://smoketest-demo.shipthemes.com/)** — this repo deployed
 as is, except that `leads.provider` is `{ id: "none" }`, so the demo's forms send nothing. The sample
@@ -46,11 +47,11 @@ Claude Code or Cursor, start with `/validate-setup` (the skills are in `.claude/
 | `npm run dev:api` | Build, migrate the local D1, run the Worker (site + API) on :8787 |
 | `npm run build` | Static site into `dist/` |
 | `npm run validate` | 22 pre-launch checks (V01–V24; V08 and V09 retired); errors block `deploy` |
-| `npm run report` | Signups, sources, referrals, plan clicks vs your hypothesis, from the local database; `-- --remote` reads the deployed one (D1, Neon or Netlify Database); `--pricing-visitors N` |
+| `npm run report` | Signups, sources, referrals, plan clicks vs your hypothesis, from the local database; `-- --remote` reads the deployed one (D1 or Postgres); `--pricing-visitors N` |
 | `npm run og` | Redraws `public/og-default.png` from the product name and description |
 | `npm run icons` | Renders `favicon.ico`, `apple-touch-icon.png`, `icon-192.png` and `icon-512.png` from `public/favicon.svg` |
 | `npm run deploy` | Build, validate, apply the D1 migrations, deploy to Cloudflare |
-| `npm run db:migrate:postgres` | Create the tables in a Postgres database (`DATABASE_URL` or `--url`); the Vercel build runs it |
+| `npm run db:migrate:postgres` | Create the tables in the Neon database in `DATABASE_URL` (or `--url`); the Vercel and Netlify builds run it |
 | `npx astro check` | Type check |
 
 ## What's in `site.config.ts`
@@ -104,7 +105,7 @@ The copy of every section is in `src/pages/index.astro`; navbar and footer links
 | Provider | Best for | You set | Notes |
 |---|---|---|---|
 | `auto` *(default)* | Owning your data; double opt-in, queue, referrals, counter, data requests | nothing in the config | The template's own leads API on the host that builds the site (below). Resend for emails |
-| `cloudflare` · `vercel` · `netlify` | The same, with the host named | nothing in the config | Worker + D1 · Vercel Function + Neon Postgres · Netlify Function + Netlify Database |
+| `cloudflare` · `vercel` · `netlify` | The same, with the host named | nothing in the config | Worker + D1 · Vercel Function + Neon Postgres · Netlify Function + Netlify Database or Neon |
 | `netlify-forms` | A site on Netlify without a database | optional `formName` | Netlify Forms stores each signup; turn on form detection in the Netlify project. Email only to you, no double opt-in, queue or counter |
 | `web3forms` | Fastest start, signups emailed to you | `accessKey` | Free tier; email only, not a list |
 | `formspree` | Simple inbox for submissions | `formId` | 20 submissions/min per form |
@@ -225,11 +226,11 @@ its own database and scheduler:
 | | Cloudflare | Vercel | Netlify |
 |---|---|---|---|
 | Leads API | Worker (`worker/index.ts`) | Vercel Function (`api/index.ts`) | Netlify Function (`netlify/functions/api.mts`) |
-| Database | D1 (SQLite) | Neon Postgres, from the Vercel Marketplace | Netlify Database (Postgres) |
-| Tables created by | `npm run deploy` (D1 migrations) | the build (`npm run db:migrate:postgres`) | Netlify, on every deploy (`netlify/database/migrations/`) |
+| Database | D1 (SQLite) | Neon Postgres, from the Vercel Marketplace | Netlify Database (Postgres; credit-based plans), or Neon in `DATABASE_URL` |
+| Tables created by | `npm run deploy` (D1 migrations) | the build (`npm run db:migrate:postgres`) | Netlify Database: Netlify, on every deploy (`netlify/database/migrations/`); Neon: the build |
 | Daily job | Cron Trigger, 03:17 UTC | Vercel Cron Job, once a day within the 03:00 UTC hour | Scheduled Function, 03:17 UTC |
 | Settings and secrets | `wrangler.jsonc` vars, `wrangler secret put` | Project → Settings → Environment Variables | Site configuration → Environment variables |
-| `npm run report -- --remote` | through wrangler | `DATABASE_URL` from `vercel env pull .env.local` | `NETLIFY_DB_URL`: the database's connection string from the Netlify dashboard, in `.env` |
+| `npm run report -- --remote` | through wrangler | `DATABASE_URL` from `vercel env pull .env.local` | the connection string in `.env`: `NETLIFY_DB_URL` (Netlify Database, from the dashboard) or `DATABASE_URL` |
 
 Double opt-in, the queue and referrals, the honest counter, data requests, fake-door click counting,
 rate limits and the daily clean-up work the same on each. The settings every host reads:
@@ -239,6 +240,7 @@ rate limits and the daily clean-up work the same on each. The settings every hos
 | `RESEND_API_KEY` | Sends the double opt-in, data-request and owner emails (resend.com). Without it emails are only logged |
 | `EMAIL_FROM` | A sender on your domain verified in Resend, e.g. `Paylark <hello@example.com>`. Without it, Resend's test sender, which delivers only to your own Resend address |
 | `OWNER_EMAIL` | Optional: where contact and access requests are emailed |
+| `DATABASE_URL` | Vercel: set by the Neon integration. Netlify: a Neon connection string, when you don't use Netlify Database |
 | `IP_HASH_SALT` | Any long random string; keys the hashes of visitors' IPs (raw IPs are never stored). On Vercel and Netlify the database URL is used when it is not set |
 | `TURNSTILE_SECRET_KEY` | Optional bot check, with the site key in `leads.provider.turnstileSiteKey` |
 | `LEADS_WEBHOOK_URL` | Optional: every new and confirmed lead is POSTed here (Zapier, Make, n8n) |
@@ -285,20 +287,24 @@ only: a page testing demand for something you plan to sell may not qualify, so r
 ### Going live on Netlify
 
 1. **Deploy to Netlify** (top of this file), or import the repo in Netlify: `netlify.toml` sets the
-   build (`npm run build`, publish `dist`). It asks for `RESEND_API_KEY`.
-2. Netlify creates the Netlify Database on the first deploy, because `@netlify/database` is a
-   dependency, and applies `netlify/database/migrations/` before each deploy goes live. Deploy
-   previews get their own database branch.
-3. Add `EMAIL_FROM` (and `OWNER_EMAIL`) under Site configuration → Environment variables and
-   redeploy.
+   build (`npm run db:migrate:postgres && npm run build`, publish `dist`). It asks for
+   `RESEND_API_KEY`. The site works at once; the leads API answers 503 until step 2.
+2. Connect a database, then redeploy:
+   - **Netlify Database** (credit-based plans; accounts on Netlify's older plans don't have it):
+     run `npm install @netlify/database` and push. From the next deploy Netlify creates the
+     database, sets `NETLIFY_DB_URL` and applies `netlify/database/migrations/` before each deploy
+     goes live; deploy previews get their own database branch. It is not a dependency by default
+     because Netlify then tries to create the database on every build, and the build fails on
+     plans without it.
+   - **Neon** (any plan): create a free database at neon.com and put its connection string in
+     `DATABASE_URL` (Site configuration → Environment variables). The build creates the tables.
+3. Add `EMAIL_FROM` (and `OWNER_EMAIL`) under environment variables and redeploy.
 
 Netlify reads `dist/_redirects` (copied from `public/`) and serves `404.html` for unknown paths.
-Locally, `npx netlify dev` runs the functions with a local Postgres; create its tables once with
-`npx netlify database migrations apply`. On credit-based plans, including Free, Netlify Database
-spends the plan's monthly credits while it runs; the counter (`/api/count`) is cached at the CDN for
-a minute, so page views don't keep waking it. With `leads.provider` `{ id: "netlify-forms" }`
-instead, signups go to Netlify Forms (no database): turn on form detection in the project (Forms)
-before the first signup, and read them there.
+Netlify Database spends the plan's monthly credits while it runs; the counter (`/api/count`) is
+cached at the CDN for a minute, so page views don't keep waking the database. With
+`leads.provider` `{ id: "netlify-forms" }` instead, signups go to Netlify Forms (no database): turn
+on form detection in the project (Forms) before the first signup, and read them there.
 
 ### Other hosts: the static site only
 
