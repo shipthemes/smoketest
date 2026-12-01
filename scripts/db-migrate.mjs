@@ -22,6 +22,17 @@ if (!url) {
   process.exit(1);
 }
 
+if (!/^postgres(ql)?:\/\//u.test(url)) {
+  // e.g. a secret the Netlify CLI hands a local build masked as "****".
+  const message = "DATABASE_URL is not a postgres:// connection string, so no database tables were created.";
+  if (args.includes("--if-configured")) {
+    console.warn(`[smoketest] ${message}`);
+    process.exit(0);
+  }
+  console.error(message);
+  process.exit(1);
+}
+
 const pool = connect(url);
 await pool.query("CREATE TABLE IF NOT EXISTS smoketest_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())");
 const done = new Set((await pool.query("SELECT name FROM smoketest_migrations")).rows.map((row) => row.name));
