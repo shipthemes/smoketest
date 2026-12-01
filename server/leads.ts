@@ -24,7 +24,9 @@ interface LeadRow {
   referrals_credited: number;
 }
 
-const unsubscribeUrl = (origin: string, lead: Pick<LeadRow, "unsubscribe_token">): string => `${origin}/api/unsubscribe?token=${lead.unsubscribe_token}`;
+// Links in emails end the path with a slash: every host answers it directly (Vercel would redirect
+// /api/confirm to /api/confirm/, and a one-click unsubscribe POST may not follow a redirect).
+const unsubscribeUrl = (origin: string, lead: Pick<LeadRow, "unsubscribe_token">): string => `${origin}/api/unsubscribe/?token=${lead.unsubscribe_token}`;
 
 /** Sends (or re-sends) the confirmation email and records the attempt. */
 export async function sendConfirmation(p: Platform, origin: string, lead: LeadRow): Promise<void> {
@@ -34,7 +36,7 @@ export async function sendConfirmation(p: Platform, origin: string, lead: LeadRo
     subject: `Confirm your email for ${site.product.name}`,
     paragraphs: [
       `Thanks for signing up for ${site.product.name}. Please confirm this is your address — one click and you’re on the list:`,
-      `${origin}/api/confirm?token=${lead.confirm_token}`,
+      `${origin}/api/confirm/?token=${lead.confirm_token}`,
       "If you didn’t sign up, ignore this email and you won’t hear from us again.",
     ],
     unsubscribeUrl: unsubscribeUrl(origin, lead),

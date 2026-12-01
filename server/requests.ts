@@ -30,7 +30,7 @@ export async function createRequest(request: Request, p: Platform): Promise<Resp
     await sendEmail(p.env, {
       to: email,
       subject: `Confirm your data request for ${site.product.name}`,
-      paragraphs: [`Someone asked us to ${action}. If that was you, confirm with the link below (it works for 7 days):`, `${origin}/api/data-request/confirm?token=${value}`, "If it wasn’t you, ignore this email; nothing will change."],
+      paragraphs: [`Someone asked us to ${action}. If that was you, confirm with the link below (it works for 7 days):`, `${origin}/api/data-request/confirm/?token=${value}`, "If it wasn’t you, ignore this email; nothing will change."],
     });
   }
   return json({ ok: true });
