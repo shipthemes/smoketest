@@ -1,4 +1,4 @@
-// Cloudflare Worker for Smoketest: serves the built site (dist/) and the leads API (/api/*).
+// Cloudflare Worker for Smoketest: serves the built site (dist/) and the leads API (/api/*, code in server/).
 // Settings live in src/site.config.ts; secrets are set with `wrangler secret put` (see README):
 //   RESEND_API_KEY        sends double opt-in, data-request and owner emails (optional locally)
 //   TURNSTILE_SECRET_KEY  verifies the bot check (needs leads.provider.turnstileSiteKey)
@@ -7,7 +7,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "smoketest",
-  "main": "worker/src/index.ts",
+  "main": "worker/index.ts",
   "compatibility_date": "2026-10-20",
   "assets": {
     "directory": "./dist",

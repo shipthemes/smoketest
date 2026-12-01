@@ -10,5 +10,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "../src/site.config.ts", "../src/config"]
+  "include": ["index.ts", "../server", "../src/site.config.ts", "../src/config"]
 }

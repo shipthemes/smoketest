@@ -155,17 +155,37 @@ const banner = html.some((p) => p.text.includes('aria-label="Cookie consent"'));
 const needsBanner = site.analytics.provider.id === "ga4";
 check("V19", "Cookie banner matches the analytics choice", needsBanner && !banner ? ["GA4 is on but no consent banner was built"] : !needsBanner && banner ? ["A consent banner is built though no analytics needs cookies"] : []);
 
-// V20 — the Worker can be deployed.
-if (site.leads.provider.id === "cloudflare") {
-  const wrangler = readFileSync(join(root, "wrangler.jsonc"), "utf8");
+// V20 — the host can run the leads backend. The template's own leads API (auto, cloudflare, vercel,
+// netlify) needs that host's database and settings; netlify-forms needs Netlify; the rest need nothing.
+// On a host's build machine (VERCEL, NETLIFY, WORKERS_CI), a provider meant for another host is an error.
+const { buildHost } = await loadModule("src/config/schema.ts");
+const built = buildHost();
+const providerHost = { cloudflare: "cloudflare", vercel: "vercel", netlify: "netlify", "netlify-forms": "netlify" }[provider.id];
+const hostName = { cloudflare: "Cloudflare", vercel: "Vercel", netlify: "Netlify" };
+if (providerHost) {
   const issues = [];
-  if (/"database_id":\s*"0{8}-0{4}-0{4}-0{4}-0{12}"/u.test(wrangler)) issues.push("wrangler.jsonc: database_id is the placeholder — run `npx wrangler d1 create smoketest-leads` and paste the id");
-  if (/onboarding@resend\.dev/u.test(wrangler)) issues.push("wrangler.jsonc: EMAIL_FROM is Resend's test sender — use an address on your verified domain");
-  if (site.leads.doubleOptIn) issues.push("Double opt-in needs the RESEND_API_KEY secret in production: `npx wrangler secret put RESEND_API_KEY`");
-  issues.push("Set IP_HASH_SALT once: `npx wrangler secret put IP_HASH_SALT`");
-  if (site.legal.hosting !== "cloudflare") issues.push(`legal.hosting is "${site.legal.hosting}", but the cloudflare provider needs the Worker: deploy to Cloudflare, or pick a provider that needs no Worker`);
-  check("V20", "Worker ready to deploy", issues, "warn");
-} else pass("V20", `Leads provider "${site.leads.provider.id}" needs no Worker`);
+  if (built && built !== providerHost) issues.push(`leads.provider is "${provider.id}" (${hostName[providerHost]}), but this build runs on ${hostName[built]}: use { id: "auto" } or { id: "${built}" }`);
+  if (provider.id === "cloudflare") {
+    const wrangler = readFileSync(join(root, "wrangler.jsonc"), "utf8");
+    if (/"database_id":\s*"0{8}-0{4}-0{4}-0{4}-0{12}"/u.test(wrangler)) issues.push("wrangler.jsonc: database_id is the placeholder — run `npx wrangler d1 create smoketest-leads` and paste the id (the Deploy to Cloudflare button does it for you)");
+    if (/onboarding@resend\.dev/u.test(wrangler)) issues.push("wrangler.jsonc: EMAIL_FROM is Resend's test sender — use an address on your verified domain");
+    if (site.leads.doubleOptIn) issues.push("Double opt-in needs the RESEND_API_KEY secret in production: `npx wrangler secret put RESEND_API_KEY`");
+    issues.push("Set IP_HASH_SALT once: `npx wrangler secret put IP_HASH_SALT`");
+  } else if (provider.id === "vercel") {
+    issues.push("Connect a Neon database to the Vercel project (Storage → Neon; the Deploy button does it): it sets DATABASE_URL, and the build creates the tables");
+    if (site.leads.doubleOptIn) issues.push("Double opt-in needs RESEND_API_KEY and EMAIL_FROM (a sender on your verified domain) in the project's environment variables");
+    issues.push("Set CRON_SECRET (any long random string) in the project's environment variables, so the daily job can run");
+  } else if (provider.id === "netlify") {
+    issues.push("Connect a database: Netlify Database (credit-based plans: `npm install @netlify/database`, then deploy) or a Neon database in DATABASE_URL, whose tables the build creates");
+    if (site.leads.doubleOptIn) issues.push("Double opt-in needs RESEND_API_KEY and EMAIL_FROM (a sender on your verified domain) in Site configuration → Environment variables");
+  } else {
+    issues.push("Turn on form detection in the Netlify project (Forms → Enable form detection) and redeploy, or Netlify refuses the form's posts");
+  }
+  if (site.legal.hosting !== providerHost && site.legal.hosting !== "other") issues.push(`legal.hosting is "${site.legal.hosting}", but leads.provider "${provider.id}" runs on ${hostName[providerHost]}: the privacy policy would name the wrong host`);
+  const mismatch = issues.some((issue) => issue.includes("but this build runs on"));
+  const label = provider.id === "netlify-forms" ? "Netlify Forms" : `Leads API on ${hostName[providerHost]}${provider.auto ? " (auto)" : ""}`;
+  check("V20", `${label} ready to go live`, issues, mismatch ? "error" : "warn");
+} else pass("V20", `Leads provider "${provider.id}" needs nothing from the host`);
 
 // V21 — the hypothesis is written down, so the report has something to compare with.
 check("V21", "Hypothesis is written down", site.hypothesis.statement ? [] : ["hypothesis.statement is empty: say what result would mean the idea is worth building"], "warn");
@@ -223,5 +243,12 @@ function report() {
   const errors = results.filter((r) => r.level === "error").length;
   const warnings = results.filter((r) => r.level === "warn").length;
   console.log(`\n${errors} error(s), ${warnings} warning(s), ${results.filter((r) => r.level === "ok").length} passed`);
+  // On Cloudflare's build machine (Workers Builds, Deploy to Cloudflare) the checks report and the
+  // deploy goes on, as on Vercel and Netlify, so a new copy with the sample content goes live.
+  // On your machine, `npm run deploy` stops at the first error.
+  if (errors > 0 && process.env.WORKERS_CI) {
+    console.log("Workers Builds: the errors above don't stop this deploy. Run `npm run validate` before you launch.");
+    process.exit(0);
+  }
   process.exit(errors > 0 ? 1 : 0);
 }

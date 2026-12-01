@@ -1,6 +1,6 @@
 ---
 name: launch
-description: Deploys the site and the leads Worker to Cloudflare — D1 database, secrets, email sender, bot check, domain — or the static site to Netlify or Vercel, and runs the pre-launch checks. Use when the owner says "put it live", "deploy" or "launch".
+description: Deploys the site and its leads API to Cloudflare (Worker + D1), Vercel (Function + Neon) or Netlify (Function + Netlify Database or Neon) — database, secrets, email sender, bot check, domain — and runs the pre-launch checks. Use when the owner says "put it live", "deploy" or "launch".
 ---
 
 # launch — from local to live
@@ -13,13 +13,19 @@ description: Deploys the site and the leads Worker to Cloudflare — D1 database
    files; read the PNGs to see them).
 3. **Redirects**, if pages moved: `redirects` in `astro.config.mjs`, the same rules in
    `public/_redirects` and `vercel.json`, as `/old` and `/old/` (the build and V24 warn on drift).
-4. **Host** — ask which:
-   - **Cloudflare** (the full setup; needed for the `cloudflare` leads provider: double opt-in,
-     queue, referrals, counter, data requests): steps 6–9 below.
-   - **Netlify or Vercel**: the static site only — the Worker does not run there, so the leads
-     provider must be one that needs no Worker (V20 says so; switch with the `leads` skill). Netlify
-     reads `_redirects` and serves `404.html`; Vercel reads `vercel.json`. Build `npm run build`,
-     output `dist`. Then step 10.
+4. **Host** — ask which. All three run the template's own leads API (double opt-in, queue,
+   referrals, counter, data requests) with `leads.provider` `auto`; set `legal.hosting` to the host.
+   - **Cloudflare**: steps 6–9 below (or the Deploy to Cloudflare button in README).
+   - **Vercel**: README → "Going live on Vercel": the Deploy button (or import + Storage → Neon),
+     `RESEND_API_KEY`, `CRON_SECRET`, `EMAIL_FROM` in the project's environment variables; the build
+     creates the tables. Mention that Vercel's Hobby plan is for non-commercial use by its terms.
+     Then step 10.
+   - **Netlify**: README → "Going live on Netlify": the Deploy button (or import), a database —
+     Netlify Database on credit-based plans (`npm install @netlify/database`, deploy) or a free Neon
+     database in `DATABASE_URL` — and `RESEND_API_KEY`, `EMAIL_FROM` in environment variables. Then
+     step 10.
+   - **Another static host**: the leads API does not run there; switch to a browser provider with the
+     `leads` skill (V20 says "needs nothing from the host"), `legal.hosting: "other"`. Then step 10.
 5. `npm run build && npm run validate`; fix every error (warnings: explain them to the owner).
 6. Cloudflare (owner logs in with `npx wrangler login` — you never handle their password):
    ```bash
@@ -32,11 +38,12 @@ description: Deploys the site and the leads Worker to Cloudflare — D1 database
    (e.g. "Product <hello@example.com>", on their own domain), and `OWNER_EMAIL` for contact/access requests.
 8. Optional bot check: create a Turnstile widget, put the **site key** in
    `leads.provider.turnstileSiteKey` and the **secret** with `npx wrangler secret put TURNSTILE_SECRET_KEY`.
-9. `npm run deploy` (build → validate → wrangler deploy). Then add the custom domain in the
-   Cloudflare dashboard (Workers → the worker → Domains).
+9. `npm run deploy` (build → validate → D1 migrations → wrangler deploy). Then add the custom
+   domain in the Cloudflare dashboard (Workers → the worker → Domains).
 10. **Staging**: a copy that should stay out of search gets an `X-Robots-Tag: noindex` header on
     its host — never a `Disallow` in robots.txt, never in a file production ships.
-11. Smoke test live: sign up with a real address (on Cloudflare: click the email link, check
-    `/thanks/` shows the place in line, choose a plan on `/pricing/`, `npm run report -- --remote`). Open
+11. Smoke test live: sign up with a real address (with the leads API: click the email link, check
+    `/thanks/` shows the place in line, choose a plan on `/pricing/`, `npm run report -- --remote`,
+    which needs `DATABASE_URL` (or Netlify Database's `NETLIFY_DB_URL`) in `.env`/`.env.local`). Open
     `/sitemap.xml` (pages end with `/`) and `/robots.txt` (its `Sitemap:` line).
 12. **Search Console**: the owner adds the domain and submits `https://<their-domain>/sitemap.xml`.

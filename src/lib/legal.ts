@@ -6,6 +6,7 @@
 import { THEME_STORAGE_KEY } from "./theme";
 import { siteUrl } from "./url";
 import { site } from "../site.config";
+import { ownApi } from "../config/schema";
 
 export interface LegalDoc {
   slug: string;
@@ -45,6 +46,12 @@ export function processors(): Processor[] {
   const embed = provider.id === "embed" ? provider.service : null;
   const leads: Record<string, Processor> = {
     cloudflare: { name: "Cloudflare D1", purpose: "Storing signups and requests in our own database", site: "cloudflare.com" },
+    vercel: { name: "Neon (through Vercel)", purpose: "Storing signups and requests in our own database", site: "neon.com" },
+    // On Netlify the build knows which database it gets: NETLIFY_DB_URL is set when Netlify Database is on.
+    netlify: (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.NETLIFY_DB_URL
+      ? { name: "Netlify Database", purpose: "Storing signups and requests in our own database", site: "netlify.com" }
+      : { name: "Neon", purpose: "Storing signups and requests in our own database", site: "neon.com" },
+    "netlify-forms": { name: "Netlify Forms", purpose: "Receiving and storing form submissions", site: "netlify.com" },
     web3forms: { name: "Web3Forms", purpose: "Receiving form submissions and emailing them to us", site: "web3forms.com" },
     formspree: { name: "Formspree", purpose: "Receiving and storing form submissions", site: "formspree.io" },
     loops: { name: "Loops", purpose: "Storing the email list and sending launch emails", site: "loops.so" },
@@ -62,7 +69,7 @@ export function processors(): Processor[] {
   };
   const lead = embed ? embeds[embed] : leads[provider.id];
   if (lead) list.push(lead);
-  if (provider.id === "cloudflare") {
+  if (ownApi(provider)) {
     list.push({ name: "Resend", purpose: "Sending confirmation and service emails", site: "resend.com" });
     if (provider.turnstileSiteKey) list.push({ name: "Cloudflare Turnstile", purpose: "Telling people from bots on our forms", site: "cloudflare.com" });
   }

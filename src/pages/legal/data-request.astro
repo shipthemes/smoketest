@@ -1,16 +1,18 @@
 ---
 /**
- * /legal/data-request — export, delete or stop emails for an address. With the cloudflare
- * provider the Worker emails a confirmation link and carries the request out when it is
- * clicked; with any other provider the page offers an email to the contact address instead.
+ * /legal/data-request — export, delete or stop emails for an address. With the template's own
+ * leads API (auto, cloudflare, vercel, netlify) it emails a confirmation link and carries the
+ * request out when it is clicked; with any other provider the page offers an email to the contact
+ * address instead.
  */
 import Page from "../../layouts/Page.astro";
 import Button from "../../components/ui/Button.astro";
 import { site } from "../../site.config";
+import { ownApi } from "../../config/schema";
 
 const provider = site.leads.provider;
-const automatic = provider.id === "cloudflare";
-const turnstileKey = provider.id === "cloudflare" ? provider.turnstileSiteKey : undefined;
+const automatic = ownApi(provider);
+const turnstileKey = ownApi(provider) ? provider.turnstileSiteKey : undefined;
 const mailto = `mailto:${site.legal.contactEmail}?subject=${encodeURIComponent(`Data request for ${site.product.name}`)}`;
 const field = "w-full min-h-[46px] rounded-md border border-line bg-surface px-4 text-lg text-ink outline-none transition-[border-color,box-shadow] focus:border-line-accent focus:ring-4 focus:ring-accent/15";
 const kinds = [

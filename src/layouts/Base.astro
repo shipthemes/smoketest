@@ -15,6 +15,7 @@ import "../styles/tailwind.css";
 import "../styles/craft.css";
 import Analytics from "../components/site/Analytics.astro";
 import ConsentBanner from "../components/site/ConsentBanner.astro";
+import NetlifyForm from "../components/site/NetlifyForm.astro";
 import { hasPage } from "../lib/pages";
 import { THEME_STORAGE_KEY, fontPreloads, initialTheme, palette } from "../lib/theme";
 import { absolute, siteUrl } from "../lib/url";
@@ -103,6 +104,7 @@ const theme = { configured: site.brand.theme, toggle: site.brand.themeToggle, ke
     <canvas class="fx-pointer" aria-hidden="true"></canvas>
     <slot />
     <ConsentBanner />
+    <NetlifyForm />
     <script>
       import "../scripts/fx/fx.js";
     </script>

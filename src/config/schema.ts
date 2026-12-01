@@ -46,7 +46,10 @@ export const EMBED_SERVICES = ["mailchimp", "kit", "mailerlite", "brevo", "butto
  *
  * none — not connected: the form sends nothing and tells the visitor so (the same happens while
  *   a provider still has a {{PLACEHOLDER}} in its settings);
- * cloudflare — the template's Worker and D1 database (default for launch; see worker/);
+ * auto, cloudflare, vercel, netlify — the template's own leads API (server/) on the host's own
+ *   database: Cloudflare Worker + D1, a Vercel Function + Neon Postgres, or a Netlify Function +
+ *   Netlify Database or Neon. "auto" (the default) is the host that builds the site (see buildHost);
+ * netlify-forms — Netlify Forms on a site hosted by Netlify: stored there, no database;
  * web3forms, formspree — form inboxes, emailed to you (fetch, response read);
  * loops — a Loops form endpoint, straight into your audience (fetch, response read);
  * supabase — a row in your own table, insert-only via RLS (fetch, response read);
@@ -55,10 +58,42 @@ export const EMBED_SERVICES = ["mailchimp", "kit", "mailerlite", "brevo", "butto
  * embed — a plain form POST to Mailchimp, Kit, MailerLite, Brevo or Buttondown, which then show
  *   their own confirmation page (that is the route these services document for embedded forms).
  */
+/** The hosts the template's own leads API runs on (server/, with an entry per host). */
+export const HOSTS = ["cloudflare", "vercel", "netlify"] as const;
+export type Host = (typeof HOSTS)[number];
+
+/**
+ * The platform running this build, from the variables each one sets in its build environment
+ * (VERCEL, NETLIFY or NETLIFY_LOCAL for a Netlify CLI build, WORKERS_CI); null on your own machine. Only the build needs it: the pages and
+ * the privacy policy are written then.
+ */
+export function buildHost(): Host | null {
+  const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env ?? {};
+  if (env.VERCEL) return "vercel";
+  if (env.NETLIFY || env.NETLIFY_LOCAL) return "netlify";
+  if (env.WORKERS_CI || env.CF_PAGES) return "cloudflare";
+  return null;
+}
+
+/** Settings of the template's own leads API: double opt-in, queue, referrals, the honest counter, data requests. */
+const ownApiSettings = {
+  endpoint: z.string().startsWith("/").default("/api/leads"),
+  /** Cloudflare Turnstile's public site key (it works on every host); the secret goes in TURNSTILE_SECRET_KEY. */
+  turnstileSiteKey: z.string().optional(),
+};
+
 export const providerSchema = z.discriminatedUnion("id", [
   z.object({ id: z.literal("none") }),
-  /** Your own Worker + D1 (worker/): double opt-in, queue, referrals, the honest counter. */
-  z.object({ id: z.literal("cloudflare"), endpoint: z.string().startsWith("/").default("/api/leads"), turnstileSiteKey: z.string().optional() }),
+  /** The template's own leads API on the host that builds the site. */
+  z.object({ id: z.literal("auto"), ...ownApiSettings }),
+  /** Worker + D1 (worker/, wrangler.jsonc). */
+  z.object({ id: z.literal("cloudflare"), ...ownApiSettings }),
+  /** Vercel Function (api/) + Neon Postgres from the Vercel Marketplace. */
+  z.object({ id: z.literal("vercel"), ...ownApiSettings }),
+  /** Netlify Function (netlify/functions/) + Netlify Database or Neon (DATABASE_URL). */
+  z.object({ id: z.literal("netlify"), ...ownApiSettings }),
+  /** Netlify Forms: submissions are stored in the Netlify project (Forms → the form's name). */
+  z.object({ id: z.literal("netlify-forms"), formName: z.string().regex(/^[a-z][a-z0-9-]*$/u, "lowercase letters, digits and -").default("leads") }),
   z.object({ id: z.literal("web3forms"), accessKey: z.string().min(1) }),
   z.object({ id: z.literal("formspree"), formId: z.string().min(1) }),
   z.object({ id: z.literal("loops"), formId: z.string().min(1), userGroup: z.string().optional() }),
@@ -86,7 +121,11 @@ export const EMBED_EMAIL_FIELD: Record<(typeof EMBED_SERVICES)[number], string> 
   buttondown: "email",
   other: "email",
 };
-export type Provider = z.infer<typeof providerSchema>;
+export type ProviderInput = z.infer<typeof providerSchema>;
+/** A provider after loadConfig: "auto" is resolved to the host, and remembered as `auto: true`. */
+export type Provider = Exclude<ProviderInput, { id: "auto" }> | (Extract<ProviderInput, { id: Host }> & { auto?: true });
+/** The providers that are the template's own leads API (server/). */
+export const ownApi = (provider: Provider): provider is Extract<Provider, { id: Host }> => (HOSTS as readonly string[]).includes(provider.id);
 
 /** The colour presets in src/styles/presets.css. */
 export const PRESETS = ["forma", "ocean", "forest", "ember", "rose", "graphite"] as const;
@@ -132,20 +171,20 @@ export const configSchema = z.object({
     consentText: label,
     /** Where a successful signup lands; the page receives ?cta=<type>. Pages end with a slash. */
     successPath: z.string().regex(/^\/(.*\/)?$/u, "a page path with the trailing slash, like \"/thanks/\"").default("/thanks/"),
-    /** cloudflare: ask new signups to confirm by email before they count. */
+    /** Own leads API (auto, cloudflare, vercel, netlify): ask new signups to confirm by email before they count. */
     doubleOptIn: z.boolean().default(true),
     /**
      * Where UTM tags and ?ref= live between pages. url-only (default): read at submit, nothing
      * stored; session: kept for the tab (sessionStorage); persistent: kept 30 days (localStorage).
      */
     attribution: z.enum(["url-only", "session", "persistent"]).default("url-only"),
-    /** cloudflare: a real queue — each credited referral moves a signup up this many places. */
+    /** Own leads API: a real queue — each credited referral moves a signup up this many places. */
     referrals: z.object({
       enabled: z.boolean().default(true),
       positionsPerReferral: z.number().int().min(1).max(100).default(5),
       maxCredited: z.number().int().min(0).max(100).default(10),
     }).prefault({}),
-    /** cloudflare: the honest counter — the real number of confirmed signups, hidden below the threshold. */
+    /** Own leads API: the honest counter — the real number of confirmed signups, hidden below the threshold. */
     counter: z.object({
       enabled: z.boolean().default(true),
       threshold: z.number().int().min(1).default(25),
@@ -216,8 +255,8 @@ export const configSchema = z.object({
     contactEmail: z.email(),
     address: z.string().default(""),
     country: label,
-    /** Where the site is hosted, named in the privacy policy's list of services. */
-    hosting: z.enum(["cloudflare", "netlify", "vercel", "other"]).default("cloudflare"),
+    /** Where the site is hosted, named in the privacy policy's list of services; "auto" is the host that builds it. */
+    hosting: z.enum(["auto", "cloudflare", "netlify", "vercel", "other"]).default("auto"),
     /** The law the terms are governed by, e.g. "the laws of Germany". */
     governingLaw: z.string().default("{{GOVERNING_LAW}}"),
     effectiveDate: z.iso.date(),
@@ -252,13 +291,36 @@ export const configSchema = z.object({
     }
   }
 });
-export type SiteConfig = z.infer<typeof configSchema>;
+type ParsedConfig = z.infer<typeof configSchema>;
+/** The config as the site, the API and the scripts see it: "auto" is resolved to a host. */
+export type SiteConfig = Omit<ParsedConfig, "leads" | "legal"> & {
+  leads: Omit<ParsedConfig["leads"], "provider"> & { provider: Provider };
+  legal: Omit<ParsedConfig["legal"], "hosting"> & { hosting: Exclude<ParsedConfig["legal"]["hosting"], "auto"> };
+};
 export type SiteConfigInput = z.input<typeof configSchema>;
+
+const isHost = (value: string): value is Host => (HOSTS as readonly string[]).includes(value);
+
+/**
+ * The host "auto" stands for: the platform running the build; on your own machine, the host named
+ * in legal.hosting or leads.provider; else Cloudflare (`npm run deploy` uploads from your machine).
+ */
+export function resolveHost(config: Pick<ParsedConfig, "leads" | "legal">): Host {
+  const { hosting } = config.legal;
+  const { id } = config.leads.provider;
+  return buildHost() ?? (isHost(hosting) ? hosting : null) ?? (isHost(id) ? id : null) ?? (id === "netlify-forms" ? "netlify" : "cloudflare");
+}
 
 /** Checks the owner's config; a failing check names every bad path at once. */
 export function loadConfig(input: SiteConfigInput): SiteConfig {
   const parsed = configSchema.safeParse(input);
-  if (parsed.success) return parsed.data;
+  if (parsed.success) {
+    const config = parsed.data;
+    const host = resolveHost(config);
+    const provider: Provider = config.leads.provider.id === "auto" ? { ...config.leads.provider, id: host, auto: true } : config.leads.provider;
+    const hosting = config.legal.hosting === "auto" ? host : config.legal.hosting;
+    return { ...config, leads: { ...config.leads, provider }, legal: { ...config.legal, hosting } };
+  }
   const lines = parsed.error.issues.map((issue) => `  ${issue.path.join(".") || "(root)"}: ${issue.message}`);
   throw new Error(`E_CONFIG: src/site.config.ts is invalid\n${lines.join("\n")}`);
 }

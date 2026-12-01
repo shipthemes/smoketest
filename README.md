@@ -6,6 +6,18 @@ a lead layer with double opt-in, a real queue and referrals, fake-door pricing t
 discloses itself, cookieless analytics, and a legal pack of starting-point drafts. Set it up with
 your coding agent: the `validate-setup` skill interviews you and fills everything in.
 
+It runs on **Cloudflare, Vercel or Netlify**, each with the template's own leads API: a Worker with
+D1, a Vercel Function with Neon Postgres, or a Netlify Function with Netlify Database or Neon. The
+site picks the host that builds it.
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fshipthemes%2Fsmoketest&project-name=smoketest&repository-name=smoketest&env=RESEND_API_KEY,CRON_SECRET&envDescription=RESEND_API_KEY%20sends%20the%20double%20opt-in%20emails%20(resend.com).%20CRON_SECRET%3A%20any%20long%20random%20string%2C%20for%20the%20daily%20job.&envLink=https%3A%2F%2Fgithub.com%2Fshipthemes%2Fsmoketest%23going-live-on-vercel&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%2C%22protocol%22%3A%22storage%22%7D%5D)
+[![Deploy to Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/shipthemes/smoketest)
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/shipthemes/smoketest)
+
+Each button copies this repository into your GitHub account and deploys it; on Vercel and
+Cloudflare it also creates the database, on Netlify you connect one after (below). Then follow the
+host's section under [Going live](#going-live) (database, domain, email sender).
+
 **Live demo: [smoketest-demo.shipthemes.com](https://smoketest-demo.shipthemes.com/)** — this repo deployed
 as is, except that `leads.provider` is `{ id: "none" }`, so the demo's forms send nothing. The sample
 product on it, Paylark (polite reminders for unpaid invoices), is made up; `/validate-setup` replaces
@@ -20,7 +32,9 @@ npm run dev:api        # builds, creates the local database, serves site + API o
 
 Open http://localhost:8787, join the waitlist, and copy the confirmation link from the terminal
 (locally, emails are printed instead of sent). For hot reload while editing, run `npm run dev`
-(http://localhost:4321) alongside: it forwards `/api` to the Worker.
+(http://localhost:4321) alongside: it forwards `/api` to the Worker. This is the same leads API
+that runs on Vercel and Netlify (`server/`), on a local SQLite database, so it is the way to work
+locally whichever host you deploy to.
 
 Then edit **`src/site.config.ts`** — the one file with every setting — or ask your agent: in
 Claude Code or Cursor, start with `/validate-setup` (the skills are in `.claude/skills/`).
@@ -33,10 +47,11 @@ Claude Code or Cursor, start with `/validate-setup` (the skills are in `.claude/
 | `npm run dev:api` | Build, migrate the local D1, run the Worker (site + API) on :8787 |
 | `npm run build` | Static site into `dist/` |
 | `npm run validate` | 22 pre-launch checks (V01–V24; V08 and V09 retired); errors block `deploy` |
-| `npm run report` | Signups, sources, referrals, plan clicks vs your hypothesis (`-- --remote`, `--pricing-visitors N`) |
+| `npm run report` | Signups, sources, referrals, plan clicks vs your hypothesis, from the local database; `-- --remote` reads the deployed one (D1 or Postgres); `--pricing-visitors N` |
 | `npm run og` | Redraws `public/og-default.png` from the product name and description |
 | `npm run icons` | Renders `favicon.ico`, `apple-touch-icon.png`, `icon-192.png` and `icon-512.png` from `public/favicon.svg` |
-| `npm run deploy` | Build, validate, deploy to Cloudflare |
+| `npm run deploy` | Build, validate, apply the D1 migrations, deploy to Cloudflare |
+| `npm run db:migrate:postgres` | Create the tables in the Neon database in `DATABASE_URL` (or `--url`); the Vercel and Netlify builds run it |
 | `npx astro check` | Type check |
 
 ## What's in `site.config.ts`
@@ -47,13 +62,13 @@ Claude Code or Cursor, start with `/validate-setup` (the skills are in `.claude/
 | `brand` | `preset` (six palettes), `theme` (`light` · `dark` · `system`), `themeToggle` (a light/dark switch in the navbar), `fonts` (three pairs) — see below |
 | `layout` | The homepage: `minimal` · `product` · `story` — see below |
 | `cta.primary`, `cta.secondary` | `waitlist` · `access` (with qualifying questions) · `demo` (Cal.com, Calendly or a link) · `preorder` (hosted checkout) · `contact` · `link`. See them all at `/examples/cta` |
-| `leads` | Where signups go (below), consent as a notice or a checkbox, double opt-in, attribution mode, referrals, the honest counter |
+| `leads` | Where signups go (below; by default the template's own API on your host), consent as a notice or a checkbox, double opt-in, attribution mode, referrals, the honest counter |
 | `pricing` | `fake-door` (counts "Choose plan", never charges, always disclosed) · `checkout` · `off`; the plans |
 | `hypothesis` | What you are testing; `npm run report` compares results with it |
 | `analytics` | `none` · `plausible` · `umami` · `fathom` · `cloudflare` (all cookieless) · `ga4` (cookies → consent banner) |
 | `seo` | Title, OG image, locale, Twitter handle |
 | `credit` | A "Template by ShipThemes" link in the footer. On by default; `false` removes it (MIT doesn't require it) |
-| `legal` | Company details that fill the legal drafts; `hosting` (named in the privacy policy); `imprint`; `reviewed` (set by a person only) |
+| `legal` | Company details that fill the legal drafts; `hosting` (named in the privacy policy; `auto` is the host that builds the site); `imprint`; `reviewed` (set by a person only) |
 
 ## Look and layout — `brand`, `layout`
 
@@ -89,7 +104,9 @@ The copy of every section is in `src/pages/index.astro`; navbar and footer links
 
 | Provider | Best for | You set | Notes |
 |---|---|---|---|
-| `cloudflare` *(default)* | Owning your data; double opt-in, queue, referrals, counter, data requests | nothing in the config | Worker + D1 in this repo. Needs a Cloudflare account; Resend for emails |
+| `auto` *(default)* | Owning your data; double opt-in, queue, referrals, counter, data requests | nothing in the config | The template's own leads API on the host that builds the site (below). Resend for emails |
+| `cloudflare` · `vercel` · `netlify` | The same, with the host named | nothing in the config | Worker + D1 · Vercel Function + Neon Postgres · Netlify Function + Netlify Database or Neon |
+| `netlify-forms` | A site on Netlify without a database | optional `formName` | Netlify Forms stores each signup; turn on form detection in the Netlify project. Email only to you, no double opt-in, queue or counter |
 | `web3forms` | Fastest start, signups emailed to you | `accessKey` | Free tier; email only, not a list |
 | `formspree` | Simple inbox for submissions | `formId` | 20 submissions/min per form |
 | `loops` | SaaS email (newsletter, launch) | `formId`, optional `userGroup` | Loops' public form endpoint; turn on its double opt-in in Loops |
@@ -98,8 +115,14 @@ The copy of every section is in `src/pages/index.astro`; navbar and footer links
 | `webhook` | Zapier, Make, n8n, your API | `url`, `opaque` | JSON body; `opaque: true` if the endpoint doesn't send CORS headers |
 | `embed` | Mailchimp, Kit, MailerLite, Brevo, Buttondown | `service`, `action`, `emailField`, `hiddenFields` | Posts to the form in your service's embed code; visitors see the service's confirmation page. Email only (no `access`/`contact` CTAs) |
 
+`auto` resolves to the host whose build machine builds the site (Vercel and Netlify set `VERCEL` /
+`NETLIFY`, Cloudflare's Workers Builds `WORKERS_CI`). On your own machine it is the host named in
+`legal.hosting`, else Cloudflare, because `npm run deploy` uploads to Cloudflare from there.
+`npm run validate` shows which one it picked (V20).
+
 Only public identifiers go in the config — the form posts from the browser. Secret keys belong to
-the Worker (`wrangler secret put`).
+the leads API's environment (`wrangler secret put` on Cloudflare, environment variables on Vercel
+and Netlify).
 
 Until a provider is connected — `{ id: "none" }`, or a `{{PLACEHOLDER}}` left in its settings — the
 form sends nothing anywhere: a visitor who submits it stays on the page and reads "This form isn't
@@ -195,40 +218,100 @@ Whichever host you pick, go through this list once; `npm run validate` checks mo
   pages; `lastmod` comes only from real dates — the newest changelog entry and `legal.effectiveDate`
   for the legal drafts — and thank-you, example and 404 pages stay out.
 
-## Going live on Cloudflare
+## Going live
 
-Cloudflare Workers is the full setup: the Worker serves the site from `dist/` and the leads API
-(double opt-in, queue, referrals, counter, data requests, D1). It applies `public/_redirects`, adds
-the trailing slash to page addresses, and answers unknown paths with `404.html`.
+The template's own leads API (`server/`) is the same code on all three hosts; each host runs it with
+its own database and scheduler:
+
+| | Cloudflare | Vercel | Netlify |
+|---|---|---|---|
+| Leads API | Worker (`worker/index.ts`) | Vercel Function (`api/index.ts`) | Netlify Function (`netlify/functions/api.mts`) |
+| Database | D1 (SQLite) | Neon Postgres, from the Vercel Marketplace | Netlify Database (Postgres; credit-based plans), or Neon in `DATABASE_URL` |
+| Tables created by | `npm run deploy` (D1 migrations) | the build (`npm run db:migrate:postgres`) | Netlify Database: Netlify, on every deploy (`netlify/database/migrations/`); Neon: the build |
+| Daily job | Cron Trigger, 03:17 UTC | Vercel Cron Job, once a day within the 03:00 UTC hour | Scheduled Function, 03:17 UTC |
+| Settings and secrets | `wrangler.jsonc` vars, `wrangler secret put` | Project → Settings → Environment Variables | Site configuration → Environment variables |
+| `npm run report -- --remote` | through wrangler | `DATABASE_URL` from `vercel env pull .env.local` | the connection string in `.env`: `NETLIFY_DB_URL` (Netlify Database, from the dashboard) or `DATABASE_URL` |
+
+Double opt-in, the queue and referrals, the honest counter, data requests, fake-door click counting,
+rate limits and the daily clean-up work the same on each. The settings every host reads:
+
+| Variable | |
+|---|---|
+| `RESEND_API_KEY` | Sends the double opt-in, data-request and owner emails (resend.com). Without it emails are only logged |
+| `EMAIL_FROM` | A sender on your domain verified in Resend, e.g. `Paylark <hello@example.com>`. Without it, Resend's test sender, which delivers only to your own Resend address |
+| `OWNER_EMAIL` | Optional: where contact and access requests are emailed |
+| `DATABASE_URL` | Vercel: set by the Neon integration. Netlify: a Neon connection string, when you don't use Netlify Database |
+| `IP_HASH_SALT` | Any long random string; keys the hashes of visitors' IPs (raw IPs are never stored). On Vercel and Netlify the database URL is used when it is not set |
+| `TURNSTILE_SECRET_KEY` | Optional bot check, with the site key in `leads.provider.turnstileSiteKey` |
+| `LEADS_WEBHOOK_URL` | Optional: every new and confirmed lead is POSTed here (Zapier, Make, n8n) |
+| `IP_HASH_RETENTION_DAYS` | Optional, default 30 |
+
+On every host, also: set `product.url` to your domain and run `npm run og`, and point the domain at
+the project in the host's dashboard.
+
+### Going live on Cloudflare
+
+The Worker serves the site from `dist/` and the leads API. It applies `public/_redirects`, adds the
+trailing slash to page addresses, and answers unknown paths with `404.html`.
 
 ```bash
 npx wrangler login
 npx wrangler d1 create smoketest-leads           # paste the database_id into wrangler.jsonc
-npm run db:migrate                                # create the tables remotely
 npx wrangler secret put IP_HASH_SALT              # any long random string
 npx wrangler secret put RESEND_API_KEY            # from resend.com, after verifying your domain
-npm run deploy
+npm run deploy                                    # build, validate, D1 migrations, deploy
 ```
 
-Also: set `EMAIL_FROM` (a sender on your verified domain) and `OWNER_EMAIL` (where contact and
-access requests go) in `wrangler.jsonc`; set `product.url` to your domain and run `npm run og`;
-add the domain to the Worker in the Cloudflare dashboard. Optional: a Turnstile widget — site key in
-`leads.provider.turnstileSiteKey`, secret via `npx wrangler secret put TURNSTILE_SECRET_KEY`.
-Optional: `LEADS_WEBHOOK_URL` secret to copy every new/confirmed lead to Zapier, Make or n8n.
+Also set `EMAIL_FROM` and `OWNER_EMAIL` in `wrangler.jsonc`, and add the domain to the Worker in the
+Cloudflare dashboard. **Deploy to Cloudflare** (top of this file) creates the D1 database, asks for
+the two secrets and deploys with Workers Builds; there, `npm run validate` reports problems without
+stopping the deploy, so run it yourself before you launch. Locally, put secrets in `.dev.vars`
+(`KEY=value` lines; git-ignored; see `.dev.vars.example`).
 
-Locally, put secrets in `.dev.vars` (`KEY=value` lines; git-ignored).
+### Going live on Vercel
 
-### Netlify or Vercel: the static site only
+1. **Deploy with Vercel** (top of this file) copies the repo, adds a Neon database to the project
+   (it sets `DATABASE_URL`) and asks for `RESEND_API_KEY` and `CRON_SECRET` (any long random
+   string; Vercel sends it with the daily job's call). Or import the repo in Vercel and add Neon
+   under Storage, then those two variables.
+2. The build (`vercel.json`) runs `npm run db:migrate:postgres`, which creates the tables, then
+   `npm run build`. A deploy without a database still serves the site; the API answers 503 until
+   one is connected and the project is redeployed.
+3. Add `EMAIL_FROM` (and `OWNER_EMAIL`) under Environment Variables and redeploy.
 
-Both build the site (`npm run build`, output `dist/`) and serve it as files. **The Worker does not
-run there**, so the `cloudflare` leads provider — double opt-in, the queue, referrals, the counter,
-the data request form and fake-door click counting — does not work. Pick a provider that posts from
-the browser (`web3forms`, `formspree`, `loops`, `supabase`, `google-sheets`, `webhook`, `embed`;
-V20 says "needs no Worker" for them); `/legal/data-request/` then offers an email to you instead.
+`vercel.json` holds `"trailingSlash": true`, your `redirects`, the rewrite that sends `/api/*` to the
+function and the daily Cron Job. Vercel serves `404.html` for unknown paths. Cron Jobs run on
+production deployments only. Vercel's terms allow the Hobby plan for personal or non-commercial use
+only: a page testing demand for something you plan to sell may not qualify, so read them or use Pro.
 
-- **Netlify** reads `dist/_redirects` (copied from `public/`) and serves `404.html` for unknown paths.
-- **Vercel** reads `vercel.json`: `"trailingSlash": true` and your `redirects`. It serves `404.html`
-  for unknown paths as well.
+### Going live on Netlify
+
+1. **Deploy to Netlify** (top of this file), or import the repo in Netlify: `netlify.toml` sets the
+   build (the Postgres migrations, then `npm run build`; publish `dist`). It asks for
+   `RESEND_API_KEY`. The site works at once; the leads API answers 503 until step 2.
+2. Connect a database, then redeploy:
+   - **Netlify Database** (credit-based plans; accounts on Netlify's older plans don't have it):
+     run `npm install @netlify/database` and push. From the next deploy Netlify creates the
+     database, sets `NETLIFY_DB_URL` and applies `netlify/database/migrations/` before each deploy
+     goes live; deploy previews get their own database branch. It is not a dependency by default
+     because Netlify then tries to create the database on every build, and the build fails on
+     plans without it.
+   - **Neon** (any plan): create a free database at neon.com and put its connection string in
+     `DATABASE_URL` (Site configuration → Environment variables). The build creates the tables.
+3. Add `EMAIL_FROM` (and `OWNER_EMAIL`) under environment variables and redeploy.
+
+Netlify reads `dist/_redirects` (copied from `public/`) and serves `404.html` for unknown paths.
+Netlify Database spends the plan's monthly credits while it runs; the counter (`/api/count`) is
+cached at the CDN for a minute, so page views don't keep waking the database. With
+`leads.provider` `{ id: "netlify-forms" }` instead, signups go to Netlify Forms (no database): turn
+on form detection in the project (Forms) before the first signup, and read them there.
+
+### Other hosts: the static site only
+
+Any static host can serve `dist/` (`npm run build`). The leads API does not run there, so pick a
+provider that posts from the browser (`web3forms`, `formspree`, `loops`, `supabase`,
+`google-sheets`, `webhook`, `embed`; V20 says "needs nothing from the host" for them) and set
+`legal.hosting` to `"other"`; `/legal/data-request/` then offers an email to you instead.
 
 ### The leads API
 
@@ -244,6 +327,7 @@ V20 says "needs no Worker" for them); `/legal/data-request/` then offers an emai
 
 A daily job retries unsent confirmation emails, deletes signups not confirmed within 30 days,
 clears IP hashes after `IP_HASH_RETENTION_DAYS` and prunes old requests. Raw IPs are never stored.
+The API also answers with a trailing slash (`/api/leads/`), which is how Vercel forwards it.
 
 ## Pages
 
@@ -277,8 +361,11 @@ src/lib/                  leads sending and attribution, analytics, legal tokens
 src/styles/               presets.css (colours), tokens.css (theme), fonts.css, tailwind.css, craft.css (polish) — see DESIGN.md
 src/scripts/fx/           effects (ASCII background and waves, tilt, reveal)
 src/integrations/         redirects-check (warns when public/_redirects or vercel.json miss a redirect)
-worker/                   the Cloudflare Worker and D1 migrations
-scripts/                  validate, report, og, icons
+server/                   the leads API, the same on every host (SQL that D1 and Postgres both run)
+worker/                   Cloudflare: the Worker entry and the D1 migrations
+api/                      Vercel: the function entry (vercel.json routes /api/* to it)
+netlify/                  Netlify: functions/ (API, daily job) and database/migrations/ (Postgres, also used on Vercel)
+scripts/                  validate, report, db-migrate (Postgres), og, icons
 public/                   favicon.svg and the icons rendered from it, og-default.png, _redirects, fonts
 .claude/skills/           skills for coding agents (Claude Code and Cursor load them)
 design/mockups/           sources of the product mockups (drawn by src/pages/images/[mockup].svg.ts)

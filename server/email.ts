@@ -1,9 +1,10 @@
 /**
  * Email through Resend. Without RESEND_API_KEY (local development) every email is printed to the
- * Worker log instead, links included, so the whole flow can be clicked through locally.
+ * log instead, links included, so the whole flow can be clicked through locally. Without EMAIL_FROM
+ * it sends from Resend's test sender, which only delivers to your own Resend account's address.
  */
-import { site } from "../../src/site.config";
-import type { Env } from "./util";
+import { site } from "../src/site.config.js";
+import type { ServerEnv } from "./util.js";
 
 interface Message {
   to: string;
@@ -24,7 +25,7 @@ function html(message: Message): string {
 }
 
 /** Sends one email; resolves to whether it was accepted. */
-export async function sendEmail(env: Env, message: Message): Promise<boolean> {
+export async function sendEmail(env: ServerEnv, message: Message): Promise<boolean> {
   const text = [...message.paragraphs, ...(message.unsubscribeUrl ? ["", `Unsubscribe: ${message.unsubscribeUrl}`] : [])].join("\n\n");
   if (!env.RESEND_API_KEY) {
     console.log(`[smoketest] email (RESEND_API_KEY not set, not sent)\nTo: ${message.to}\nSubject: ${message.subject}\n\n${text}`);
@@ -39,7 +40,7 @@ export async function sendEmail(env: Env, message: Message): Promise<boolean> {
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from: env.EMAIL_FROM, to: [message.to], subject: message.subject, html: html(message), text, headers }),
+      body: JSON.stringify({ from: env.EMAIL_FROM || `${site.product.name} <onboarding@resend.dev>`, to: [message.to], subject: message.subject, html: html(message), text, headers }),
     });
     if (!response.ok) console.error(`[smoketest] Resend refused the email: ${response.status} ${await response.text()}`);
     return response.ok;

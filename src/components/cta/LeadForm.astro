@@ -8,7 +8,7 @@
  */
 import Button from "../ui/Button.astro";
 import { site } from "../../site.config";
-import { EMBED_EMAIL_FIELD, type Question } from "../../config/schema";
+import { EMBED_EMAIL_FIELD, ownApi, type Question } from "../../config/schema";
 
 interface Props {
   id: string;
@@ -27,7 +27,7 @@ const { id, kind, submitLabel, placeholder = "you@example.com", note, questions 
 const { provider, consent, consentText, successPath, attribution } = site.leads;
 const embed = provider.id === "embed" ? provider : null;
 const emailName = embed ? (embed.emailField ?? EMBED_EMAIL_FIELD[embed.service]) : "email";
-const turnstileKey = provider.id === "cloudflare" ? provider.turnstileSiteKey : undefined;
+const turnstileKey = ownApi(provider) ? provider.turnstileSiteKey : undefined;
 const client = { kind, provider, successPath, attribution, consentText };
 
 const dark = tone === "dark";

@@ -4,6 +4,40 @@ All notable changes to Smoketest are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.3.0] — 2026-12-01
+
+- Runs on **Vercel and Netlify** as well as Cloudflare, each with the template's own leads API:
+  double opt-in, the queue and referrals, the honest counter, data requests, fake-door click
+  counting, rate limits and the daily clean-up.
+  - Vercel: one Vercel Function (`api/index.ts`) on Neon Postgres from the Vercel Marketplace. The
+    build creates the tables (`npm run db:migrate:postgres`); the daily job is a Vercel Cron Job
+    authorised with `CRON_SECRET`.
+  - Netlify: Netlify Functions (`netlify/functions/`) on Netlify Database (turned on with
+    `npm install @netlify/database`; Netlify creates it and applies `netlify/database/migrations/`)
+    or on a Neon database in `DATABASE_URL`, whose tables the build creates; the daily job is a
+    Scheduled Function.
+- `leads.provider` defaults to `{ id: "auto" }`: the leads API on the host that builds the site.
+  `cloudflare`, `vercel` and `netlify` name the host; existing `{ id: "cloudflare" }` configs work as
+  before. `legal.hosting` defaults to `"auto"` as well, so the privacy policy names the host and its
+  database.
+- New provider `netlify-forms`: on a Netlify site, signups go to Netlify Forms, with no database.
+- Deploy to Vercel, Deploy to Netlify and Deploy to Cloudflare buttons in the README, and a
+  "Going live" section per host.
+- The leads API's code moved from `worker/src/` to `server/`, shared by the three hosts; the
+  Cloudflare entry is `worker/index.ts`. Its SQL runs on both SQLite (D1) and Postgres. The API also
+  answers with a trailing slash (`/api/leads/`).
+- `npm run deploy` also applies the D1 migrations. On Cloudflare's build machine (Workers Builds,
+  `WORKERS_CI`) `npm run validate` reports errors without stopping the deploy, as on Vercel and
+  Netlify; on your machine it still stops it.
+- `npm run report -- --remote` reads Postgres (`DATABASE_URL`, or Netlify Database's `NETLIFY_DB_URL`)
+  as well as D1, and `--url` reads any Neon database with the leads tables.
+- `npm run validate` V20 checks what the chosen host needs, and fails when a build on one host is set
+  up for another.
+- Without `EMAIL_FROM`, emails go from Resend's test sender. `.dev.vars.example` no longer fills in
+  `IP_HASH_SALT`; on Vercel and Netlify an unset salt falls back to the database URL.
+- The honest counter's answer carries `CDN-Cache-Control: public, max-age=60`, so Vercel's and
+  Netlify's CDNs answer page views without waking the database.
+
 ## [1.2.0] — 2026-11-26
 
 - The footer's bottom row has a "Template by ShipThemes" link, next to Privacy. It is optional:

@@ -16,7 +16,9 @@ cookieless analytics and a legal pack. You are helping the owner set it up and c
 | Visual polish, effects | `src/styles/craft.css`, `src/scripts/fx/` — see `DESIGN.md` |
 | Legal drafts | `src/content/legal/*.md` with `{{TOKENS}}` filled from the config |
 | Changelog | `src/content/changelog/*.md` (also `/rss.xml`) |
-| The leads API (Cloudflare Worker + D1) | `worker/`, `wrangler.jsonc` |
+| The leads API, the same on every host | `server/` (SQL that D1 and Postgres both run) |
+| Its entry per host | Cloudflare `worker/index.ts` + `wrangler.jsonc` · Vercel `api/index.ts` + `vercel.json` · Netlify `netlify/functions/` + `netlify.toml` |
+| Database tables | D1: `worker/migrations/` · Postgres (Neon, Netlify Database): `netlify/database/migrations/` — change both together |
 | Product mockups | `design/mockups/*.svg`, drawn in the preset's colours (light and `-dark`) by `src/pages/images/[mockup].svg.ts` |
 | Icons and the web manifest | `public/favicon.svg` → `npm run icons` renders the PNGs and `favicon.ico`; `/manifest.webmanifest` comes from `src/pages/manifest.webmanifest.ts` |
 | Redirects | `redirects` in `astro.config.mjs`, copied into `public/_redirects` and `vercel.json` (the build warns when they differ) |
@@ -27,13 +29,13 @@ cookieless analytics and a legal pack. You are helping the owner set it up and c
 
 ```bash
 npm run dev            # site with hot reload (forms post to /api: run `npm run dev:api` alongside)
-npm run dev:api        # build, migrate the local D1, start the Worker on :8787 (site + API)
+npm run dev:api        # build, migrate the local D1, start the Worker on :8787 (site + API; the same API runs on Vercel and Netlify)
 npm run build          # static site into dist/
 npm run validate       # pre-launch checks V01–V24; run after every change you make
-npm run report         # what the test measured (add --remote for production)
+npm run report         # what the test measured (add --remote for production: D1, Neon or Netlify Database)
 npm run og             # redraw public/og-default.png from the config
 npm run icons          # render favicon.ico, apple-touch-icon.png, icon-192/512.png from public/favicon.svg
-npm run deploy         # build + validate + wrangler deploy
+npm run deploy         # Cloudflare: build + validate + D1 migrations + wrangler deploy (Vercel and Netlify deploy from Git)
 npx astro check        # types
 ```
 
@@ -53,8 +55,9 @@ to report; errors are not), and `npx astro check` must show 0 errors.
    The legal pages are "starting-point drafts" (`validate` V11 searches the build).
 4. **Never set `legal.reviewed: true`.** Only the owner does that, after a person has checked the
    drafts. While it is false, `validate` warns (V07); the pages themselves show no banner.
-5. **Secrets only in the environment.** API keys go into `wrangler secret put` or `.dev.vars`, never
-   into `site.config.ts`, the code or the build (V12). The config holds public identifiers only.
+5. **Secrets only in the environment.** API keys go into `wrangler secret put` or `.dev.vars`
+   (Cloudflare) or the project's environment variables (Vercel, Netlify), never into
+   `site.config.ts`, the code or the build (V12). The config holds public identifiers only.
 6. **No promises about outcomes.** Copy may describe what the template measures; it must not promise
    that an idea will be validated or a number of signups (V11 has a list).
 7. **Privacy by default.** Nothing is stored in the visitor's browser unless the owner chose
@@ -66,9 +69,10 @@ to report; errors are not), and `npx astro check` must show 0 errors.
 
 - **Switch a call to action**: edit `cta.primary` / `cta.secondary`. All kinds are shown at
   `/examples/cta`. Forms send to `leads.provider`.
-- **Switch where leads go**: `leads.provider` — `cloudflare` (default, needs the Worker), or
-  `web3forms`, `formspree`, `loops`, `supabase`, `google-sheets`, `webhook`, `embed` (Mailchimp, Kit,
-  MailerLite, Brevo, Buttondown). The `README.md` has each one's setup. `embed` carries the email only,
+- **Switch where leads go**: `leads.provider` — `auto` (default: the template's own leads API on the
+  host that builds the site), `cloudflare` / `vercel` / `netlify` (the same, host named),
+  `netlify-forms` (Netlify only, no database), or `web3forms`, `formspree`, `loops`, `supabase`,
+  `google-sheets`, `webhook`, `embed` (Mailchimp, Kit, MailerLite, Brevo, Buttondown). The `README.md` has each one's setup. `embed` carries the email only,
   so it cannot be combined with `access` or `contact` CTAs (the config refuses it). With `none`, or
   a `{{PLACEHOLDER}}` left in the provider, the form sends nothing and tells visitors it isn't
   connected yet — never fake a successful signup.

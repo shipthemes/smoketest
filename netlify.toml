@@ -1,0 +1,12 @@
+# Netlify: the static site from dist/, the leads API from netlify/functions/ (server/ holds the
+# code) on Postgres: Netlify Database when it is turned on (NETLIFY_DB_URL; Netlify applies
+# netlify/database/migrations/), else the Neon database in DATABASE_URL, whose tables the build
+# creates. Redirects: public/_redirects.
+[build]
+  command = "npm run db:migrate:postgres -- --if-configured && npm run build"
+  publish = "dist"
+
+# "Deploy to Netlify" asks for these when the site is created (the text is the prompt).
+# Set or change them later in Site configuration → Environment variables.
+[template.environment]
+  RESEND_API_KEY = "Resend API key (resend.com), for the double opt-in emails. Add EMAIL_FROM (a sender on your verified domain) later."
