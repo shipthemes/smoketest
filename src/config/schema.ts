@@ -64,13 +64,13 @@ export type Host = (typeof HOSTS)[number];
 
 /**
  * The platform running this build, from the variables each one sets in its build environment
- * (VERCEL, NETLIFY, WORKERS_CI); null on your own machine. Only the build needs it: the pages and
+ * (VERCEL, NETLIFY or NETLIFY_LOCAL for a Netlify CLI build, WORKERS_CI); null on your own machine. Only the build needs it: the pages and
  * the privacy policy are written then.
  */
 export function buildHost(): Host | null {
   const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env ?? {};
   if (env.VERCEL) return "vercel";
-  if (env.NETLIFY) return "netlify";
+  if (env.NETLIFY || env.NETLIFY_LOCAL) return "netlify";
   if (env.WORKERS_CI || env.CF_PAGES) return "cloudflare";
   return null;
 }

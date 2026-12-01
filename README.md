@@ -287,7 +287,7 @@ only: a page testing demand for something you plan to sell may not qualify, so r
 ### Going live on Netlify
 
 1. **Deploy to Netlify** (top of this file), or import the repo in Netlify: `netlify.toml` sets the
-   build (`npm run db:migrate:postgres && npm run build`, publish `dist`). It asks for
+   build (the Postgres migrations, then `npm run build`; publish `dist`). It asks for
    `RESEND_API_KEY`. The site works at once; the leads API answers 503 until step 2.
 2. Connect a database, then redeploy:
    - **Netlify Database** (credit-based plans; accounts on Netlify's older plans don't have it):

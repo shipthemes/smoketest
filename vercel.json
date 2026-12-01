@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "npm run db:migrate:postgres && npm run build",
+  "buildCommand": "npm run db:migrate:postgres -- --if-configured && npm run build",
   "trailingSlash": true,
   "redirects": [],
   "rewrites": [

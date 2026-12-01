@@ -3,7 +3,7 @@
 # netlify/database/migrations/), else the Neon database in DATABASE_URL, whose tables the build
 # creates. Redirects: public/_redirects.
 [build]
-  command = "npm run db:migrate:postgres && npm run build"
+  command = "npm run db:migrate:postgres -- --if-configured && npm run build"
   publish = "dist"
 
 # "Deploy to Netlify" asks for these when the site is created (the text is the prompt).
