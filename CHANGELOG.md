@@ -4,6 +4,11 @@ All notable changes to Smoketest are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.3.1] — 2026-12-11
+
+- Runs on Astro 7.5 (was 7.3.5). Pages, styles and content are unchanged.
+- To update a site you built from an earlier version, run `npm install astro@7.5.0`.
+
 ## [1.3.0] — 2026-12-01
 
 - Runs on **Vercel and Netlify** as well as Cloudflare, each with the template's own leads API:
