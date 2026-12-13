@@ -4,6 +4,11 @@ All notable changes to Smoketest are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.3.2] — 2026-12-13
+
+- The home page wraps its sections in a `<main>` element, as the other pages already do. Screen readers can jump straight to the content, and Lighthouse accessibility on the home page is 100 again (was 98). The page looks the same.
+- If you changed `src/pages/index.astro` in your site, put `<main>` after `<SiteHeader />` and `</main>` before `<SiteFooter />`.
+
 ## [1.3.1] — 2026-12-11
 
 - Runs on Astro 7.5 (was 7.3.5). Pages, styles and content are unchanged.

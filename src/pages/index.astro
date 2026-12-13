@@ -235,50 +235,52 @@ const section9: ComponentProps<typeof CtaPanel> = {
 ---
 <Base title={site.seo.title ?? `${site.product.name} — ${site.product.description}`} jsonLd={jsonLd}>
   <SiteHeader />
-  <div data-section="2" style={mockup("hero-product")}>
-    <Hero {...section2} />
-  </div>
-  {layout === "story" && (
-    <>
-      <div data-section="problem" style="display: contents">
-        <span id="problem" aria-hidden="true"></span>
-        <Feature155 {...problem} />
-      </div>
-      <div data-section="4" style="display: contents">
-        <span id="solution" aria-hidden="true"></span>
-        <StatsSection2 {...section4} />
-      </div>
-    </>
-  )}
-  {layout !== "minimal" && (
-    <div data-section="3" style={mockup("how-it-works")}>
-      <span id="how-it-works" aria-hidden="true"></span>
-      <Feature459 {...section3} />
+  <main>
+    <div data-section="2" style={mockup("hero-product")}>
+      <Hero {...section2} />
     </div>
-  )}
-  {layout === "product" && (
-    <>
-      <div data-section="4" style="display: contents">
-        <StatsSection2 {...section4} />
+    {layout === "story" && (
+      <>
+        <div data-section="problem" style="display: contents">
+          <span id="problem" aria-hidden="true"></span>
+          <Feature155 {...problem} />
+        </div>
+        <div data-section="4" style="display: contents">
+          <span id="solution" aria-hidden="true"></span>
+          <StatsSection2 {...section4} />
+        </div>
+      </>
+    )}
+    {layout !== "minimal" && (
+      <div data-section="3" style={mockup("how-it-works")}>
+        <span id="how-it-works" aria-hidden="true"></span>
+        <Feature459 {...section3} />
       </div>
-      <div data-section="5" style="display: contents">
-        <Feature155 {...section5} />
-      </div>
-      <div data-section="6" style={mockup("fake-door")}>
-        <Feature4 {...section6} />
-      </div>
-    </>
-  )}
-  {layout !== "minimal" && site.pricing.mode !== "off" && <Pricing id="pricing" {...section7} />}
-  <div data-section="8" style="display: contents">
-    <span id="faq" aria-hidden="true"></span>
-    <Faq2 {...section8} />
-  </div>
-  {layout !== "minimal" && (
-    <div data-section="9" style="display: contents">
-      <CtaPanel {...section9} />
+    )}
+    {layout === "product" && (
+      <>
+        <div data-section="4" style="display: contents">
+          <StatsSection2 {...section4} />
+        </div>
+        <div data-section="5" style="display: contents">
+          <Feature155 {...section5} />
+        </div>
+        <div data-section="6" style={mockup("fake-door")}>
+          <Feature4 {...section6} />
+        </div>
+      </>
+    )}
+    {layout !== "minimal" && site.pricing.mode !== "off" && <Pricing id="pricing" {...section7} />}
+    <div data-section="8" style="display: contents">
+      <span id="faq" aria-hidden="true"></span>
+      <Faq2 {...section8} />
     </div>
-  )}
+    {layout !== "minimal" && (
+      <div data-section="9" style="display: contents">
+        <CtaPanel {...section9} />
+      </div>
+    )}
+  </main>
   <SiteFooter />
 </Base>
 
